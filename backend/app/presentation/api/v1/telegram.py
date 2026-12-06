@@ -2,6 +2,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.core.config import get_settings
+from app.infrastructure.integrations.telegram.telegram_redact import scrubbed
 
 router = APIRouter(
     prefix="/telegram",
@@ -39,7 +40,14 @@ async def register_webhook():
             },
         )
 
-    response.raise_for_status()
+    try:
+
+        response.raise_for_status()
+
+    except httpx.HTTPError as e:
+
+        # a URL leva o token: tira da mensagem antes de ir pro log
+        raise scrubbed(e) from None
 
     return {
         "webhook_url": webhook_url,
@@ -59,6 +67,13 @@ async def me():
             f"{settings.telegram_bot_token}/getMe",
         )
 
-    response.raise_for_status()
+    try:
+
+        response.raise_for_status()
+
+    except httpx.HTTPError as e:
+
+        # a URL leva o token: tira da mensagem antes de ir pro log
+        raise scrubbed(e) from None
 
     return response.json()

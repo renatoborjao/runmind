@@ -1,6 +1,7 @@
 import httpx
 
 from app.core.config import get_settings
+from app.infrastructure.integrations.telegram.telegram_redact import scrubbed
 
 
 class TelegramMediaClient:
@@ -16,22 +17,29 @@ class TelegramMediaClient:
 
         token = settings.telegram_bot_token
 
-        async with httpx.AsyncClient(timeout=60) as client:
+        try:
 
-            info = await client.get(
-                f"https://api.telegram.org/bot{token}/getFile",
-                params={"file_id": file_id},
-            )
+            async with httpx.AsyncClient(timeout=60) as client:
 
-            info.raise_for_status()
+                info = await client.get(
+                    f"https://api.telegram.org/bot{token}/getFile",
+                    params={"file_id": file_id},
+                )
 
-            file_path = info.json()["result"]["file_path"]
+                info.raise_for_status()
 
-            content = await client.get(
-                f"https://api.telegram.org/file/bot{token}/{file_path}",
-            )
+                file_path = info.json()["result"]["file_path"]
 
-            content.raise_for_status()
+                content = await client.get(
+                    f"https://api.telegram.org/file/bot{token}/{file_path}",
+                )
+
+                content.raise_for_status()
+
+        except httpx.HTTPError as e:
+
+            # a URL leva o token: tira da mensagem antes de ir pro log
+            raise scrubbed(e) from None
 
         mimetype = TelegramMediaClient._mimetype_from_path(file_path)
 

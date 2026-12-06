@@ -3,6 +3,7 @@ import asyncio
 import httpx
 
 from app.core.config import get_settings
+from app.infrastructure.integrations.telegram.telegram_redact import scrubbed
 from app.infrastructure.integrations.telegram.telegram_text import (
     to_plain_text,
 )
@@ -104,7 +105,8 @@ class TelegramService:
                 # 4xx (menos 429) = pedido inválido: repetir não ajuda
                 if 400 <= status < 500 and status != 429:
 
-                    raise
+                    # sem o token na mensagem (ela vai pro log)
+                    raise scrubbed(e) from None
 
                 last_exc = e
 
@@ -116,7 +118,8 @@ class TelegramService:
 
                 await asyncio.sleep(_SEND_BACKOFF_SECONDS * attempt)
 
-        raise last_exc   # esgotou as tentativas — deixa o chamador decidir
+        # esgotou as tentativas — deixa o chamador decidir
+        raise scrubbed(last_exc) from None
 
     @staticmethod
     async def send_message(
