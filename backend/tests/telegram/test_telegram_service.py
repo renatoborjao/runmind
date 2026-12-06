@@ -164,3 +164,57 @@ def test_send_message_does_not_retry_on_4xx():
 
     assert client.post.await_count == 1   # não repetiu
     sleep.assert_not_awaited()
+
+
+def test_split_for_telegram_keeps_short_text_whole():
+
+    from app.infrastructure.integrations.telegram.telegram_service import (
+        split_for_telegram,
+    )
+
+    assert split_for_telegram("oi\n\ntudo bem") == ["oi\n\ntudo bem"]
+
+
+def test_split_for_telegram_cuts_on_paragraphs_under_limit():
+
+    from app.infrastructure.integrations.telegram.telegram_service import (
+        split_for_telegram,
+    )
+
+    text = "\n\n".join(f"Dia {i}: " + "x" * 300 for i in range(20))
+
+    parts = split_for_telegram(text, limit=1000)
+
+    assert all(len(p) <= 1000 for p in parts)
+    assert len(parts) > 1
+    assert all(p.startswith("Dia ") for p in parts)
+    assert "\n\n".join(parts) == text
+
+
+def test_split_for_telegram_hard_cuts_without_separators():
+
+    from app.infrastructure.integrations.telegram.telegram_service import (
+        split_for_telegram,
+    )
+
+    parts = split_for_telegram("a" * 2500, limit=1000)
+
+    assert [len(p) for p in parts] == [1000, 1000, 500]
+
+
+def test_send_message_splits_long_text_in_several_posts():
+
+    client = _client_returning(_ok_response(), _ok_response())
+
+    long_text = "\n\n".join("linha " + "y" * 900 for _ in range(6))
+
+    with patch(f"{MODULE}.httpx.AsyncClient", return_value=client):
+
+        asyncio.run(
+            TelegramService.send_message(chat_id="42", message=long_text)
+        )
+
+    texts = [c.kwargs["json"]["text"] for c in client.post.await_args_list]
+
+    assert len(texts) == 2
+    assert all(len(t) <= 4000 for t in texts)

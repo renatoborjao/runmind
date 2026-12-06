@@ -15,6 +15,47 @@ _SEND_MAX_ATTEMPTS = 3
 
 _SEND_BACKOFF_SECONDS = 2
 
+# teto do Telegram é 4096; folga pra não brigar com contagem de emoji
+TELEGRAM_MAX_CHARS = 4000
+
+
+def split_for_telegram(text: str, limit: int = TELEGRAM_MAX_CHARS) -> list[str]:
+    """Parte o texto em pedaços de até `limit` chars, cortando de preferência
+    em parágrafo (linha em branco), depois em quebra de linha, depois em
+    espaço; só corta no meio da palavra se não houver outro jeito."""
+
+    parts: list[str] = []
+
+    rest = text.strip()
+
+    while len(rest) > limit:
+
+        window = rest[:limit]
+
+        cut = -1
+
+        for sep in ("\n\n", "\n", " "):
+
+            cut = window.rfind(sep)
+
+            if cut > limit // 3:
+
+                break
+
+        if cut <= 0:
+
+            cut = limit
+
+        parts.append(rest[:cut].rstrip())
+
+        rest = rest[cut:].lstrip()
+
+    if rest:
+
+        parts.append(rest)
+
+    return parts or [""]
+
 
 class TelegramService:
 
@@ -87,15 +128,24 @@ class TelegramService:
         # normalizamos para texto limpo (sem "**", bullets viram "•").
         message = to_plain_text(message)
 
-        return await TelegramService._call(
-            "sendMessage",
-            timeout=30,
-            label="TELEGRAM",
-            json={
-                "chat_id": chat_id,
-                "text": message,
-            },
-        )
+        # Telegram recusa texto acima de 4096 chars ("message is too long",
+        # 400): o plano da semana de 06/12 passou disso e não saiu. Partimos
+        # em pedaços pelos parágrafos e mandamos em sequência.
+        result = None
+
+        for part in split_for_telegram(message):
+
+            result = await TelegramService._call(
+                "sendMessage",
+                timeout=30,
+                label="TELEGRAM",
+                json={
+                    "chat_id": chat_id,
+                    "text": part,
+                },
+            )
+
+        return result
 
     @staticmethod
     async def send_voice(

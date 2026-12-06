@@ -85,3 +85,28 @@ def test_send_survives_record_failure():
         asyncio.run(CoachOutbox.send(runner, "msg"))
 
         notif.send.assert_awaited_once()
+
+
+def test_send_still_reaches_app_when_telegram_fails():
+    """Telegram engasgou (ex.: mensagem longa demais): o app recebe mesmo
+    assim, o outbox registra, e o erro sobe pra quem chamou."""
+
+    import pytest
+
+    runner = make_runner(id="renato")
+
+    with (
+        patch(f"{MODULE}.NotificationService") as notif,
+        patch(f"{MODULE}.CoachOutboxRepository") as repo_cls,
+        patch(f"{MODULE}.AppInbox") as app_inbox,
+    ):
+
+        notif.send = AsyncMock(side_effect=RuntimeError("400"))
+        app_inbox.deliver = AsyncMock()
+
+        with pytest.raises(RuntimeError):
+
+            asyncio.run(CoachOutbox.send(runner, "plano da semana"))
+
+        app_inbox.deliver.assert_awaited_once()
+        repo_cls.return_value.append.assert_called_once()

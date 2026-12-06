@@ -66,10 +66,21 @@ class CoachOutbox:
 
                 return
 
-        await NotificationService.send(runner, message)
+        # Se o canal externo (Telegram) falhar, o APP ainda recebe: em 06/12 o
+        # plano da semana engasgou no Telegram e o atleta ficou sem nada nos
+        # dois lugares. O erro do canal sobe no fim, pra quem chama registrar.
+        channel_error: Exception | None = None
+
+        try:
+
+            await NotificationService.send(runner, message)
+
+        except Exception as e:
+
+            channel_error = e
 
         # espelha no APP: central de notificações + Web Push (celular buzina com
-        # o app fechado). Best-effort — o Telegram já saiu. Ver [[AppInbox]].
+        # o app fechado). Best-effort. Ver [[AppInbox]].
         await AppInbox.deliver(runner, message, kind=kind)
 
         # áudio proativo: best-effort, respeita a preferência dinâmica
@@ -99,3 +110,7 @@ class CoachOutbox:
         if governed:
 
             ProactiveGovernor.record(profile, kind, message)
+
+        if channel_error is not None:
+
+            raise channel_error
