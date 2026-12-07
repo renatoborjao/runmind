@@ -297,3 +297,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM:** `~/deploy_backups/20261206-220924`.
 - **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 6ff1918`).
 - **Motivo:** Renato 06/12 ("vamos arrumar as incoerencias por hora..envio de mensagem ao mauricio..e as informacoe do texto pra mim").
+
+## 06/12/2026 — previsão pela prova real e pela forma; o coach puxa quem evolui
+
+- **O que mudou:** `history/race_time_predictor.py` deixa de usar uma janela de N corridas. Treino vale como âncora por 84 dias e prova oficial por 183 dias. Prova com mais de 42 dias perde valor conforme a forma: nada se a forma está subindo ou estável, 2–10% se está caindo, e mais a cada semana parado. O dossiê usa o arquivo inteiro com essa regra. `coach/planning/race_projection_directive.py` mede a distância até a meta pelo que o atleta já correu e manda "PUXE" a qualidade específica quando a meta já foi alcançada ou está perto. `coach/planning/fitness_directive.py`: com a forma subindo, "PUXE: avance a dose". O lab grátis mostrou a mudança só nas diretrizes de quem está evoluindo ou perto da meta.
+- **Backup na VM:** `~/deploy_backups/20261206-224303`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 23131a3`).
+- **Motivo:** Renato 06/12 ("o estimulo precisa considerar a evolucao da forma do atleta... se precisar puxar, PUXE").
