@@ -205,20 +205,30 @@ def test_race_day_not_resent_if_already_sent():
     assert _run_notify(hour=6, sent=("race_day",)).await_count == 0
 
 
-def _message(touch, runner=None):
+def _half_goal():
+    return TrainingGoal(
+        name="meia", distance_km=21.1,
+        target_time="02:00:00", race_date=date(2026, 8, 23),
+    )
+
+
+def _message(touch, runner=None, goal=None):
     runner = runner or make_runner(external_coach=False)
     with patch.object(
         RaceCompanionNotifier, "_pace_line", new=AsyncMock(return_value=None)
     ):
         return asyncio.run(
-            RaceCompanionNotifier._message("p", runner, _goal(), touch)
+            RaceCompanionNotifier._message(
+                "p", runner, goal or _goal(), touch,
+            )
         )
 
 
 def test_message_taper_only_for_our_athletes():
 
-    ours = _message("taper", make_runner(external_coach=False))
-    external = _message("taper", make_runner(external_coach=True))
+    ours = _message("taper", make_runner(external_coach=False), _half_goal())
+    external = _message(
+        "taper", make_runner(external_coach=True), _half_goal())
 
     assert ours is not None and "polimento" in ours.lower()
     # de treinador externo o polimento é do treinador dele -> não fala
@@ -234,7 +244,7 @@ def test_message_uses_race_distance_not_goal_aspiration():
 
     goal = TrainingGoal(
         name="correr 21 km, buscar saúde/evolução e correr mais rápido",
-        distance_km=10.0, target_time=None, race_date=date(2026, 8, 23),
+        distance_km=21.1, target_time=None, race_date=date(2026, 8, 23),
     )
 
     with patch.object(
@@ -244,9 +254,18 @@ def test_message_uses_race_distance_not_goal_aspiration():
             RaceCompanionNotifier._message("p", runner, goal, "taper")
         )
 
-    assert "10 km" in msg
-    assert "21 km" not in msg
+    assert f"prova de {goal.race_label} " in msg
+    assert "correr 21 km" not in msg
     assert "saúde" not in msg  # a aspiração não vaza como nome da prova
+
+
+def test_polimento_so_e_anunciado_quando_o_mapa_marca_polimento():
+    """Leonardo 06/12: 10 km em 20/12 recebeu "a partir de agora eu reduzo o
+    volume" no mesmo dia em que o plano marcava pico, com polimento só em 14/12.
+    Prova curta tem UMA semana de polimento: quem avisa é a 'semana da prova'."""
+
+    assert _message("taper") is None
+    assert "polimento" in _message("taper", goal=_half_goal()).lower()
 
 
 def test_message_race_day_is_energizing():

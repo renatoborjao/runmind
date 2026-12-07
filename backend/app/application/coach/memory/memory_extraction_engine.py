@@ -90,6 +90,13 @@ REGRAS:
   diz que vale DAQUI PRA FRENTE ("a partir de agora", "sempre", "toda semana",
   "meus dias são"). Senão uma troca de um dia vira regra e o plano passa a usar
   o dia errado (Maurício: "passa o de hoje pra sexta" virou "prefere sexta").
+- DIAS DE UMA SEMANA QUE AINDA NÃO COMEÇOU são exceção à regra acima: quando ele
+  informa em que dias vai (ou não pode) correr numa semana futura (ex.: "na
+  semana da prova corro nos dias 14 e 18"), o plano dela só é montado depois, e
+  sem a nota os dias se perdem. GUARDE como "disponibilidade", com os dias da
+  semana e as datas (dd/mm) no "content" e "until" = o último dia daquela semana.
+  Se já há nota ativa do período sem esses dias (ou com outros), ARQUIVE a antiga
+  e ADICIONE a completa: não é duplicar.
 - Quando ele FIXA os dias/rotina de novo, ARQUIVE ("archive") as notas de dia
   antigas que a nova contradiz — a memória não pode ter duas verdades.
 - "content" em uma linha curta, em português, terceira pessoa implícita

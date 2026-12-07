@@ -8,6 +8,7 @@ não bate um marco. Ver [[project_ideias_produto]]."""
 
 from datetime import timedelta
 
+from app.application.coach.planning.race_map import taper_weeks
 from app.application.history.metrics_resolver import MetricsResolver
 from app.application.notifications.coach_outbox import CoachOutbox
 from app.application.races.race_strategy_service import RaceStrategyService
@@ -239,6 +240,12 @@ class RaceCompanionNotifier:
             # taper: só pra atleta cujo plano é NOSSO (nós reduzimos o volume);
             # de treinador externo, o polimento é conduzido pelo treinador dele
             if runner.external_coach:
+
+                return None
+
+            # só quando o mapa até a prova já está no polimento: prova curta
+            # tem uma semana só, e quem avisa é o toque da semana da prova
+            if taper_weeks(goal.distance_km) < 2:
 
                 return None
 

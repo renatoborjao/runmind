@@ -235,3 +235,22 @@ def test_someone_else_does_not_take_blocked_slug(signup_env):
 
     assert result["profile"] == "fulano2"
     assert BlockedAthleteRepository().is_slug_blocked("fulano")
+
+
+def test_treino_do_strava_de_desligado_nao_vira_erro(capsys):
+
+    _block()
+
+    with patch.object(
+        webhooks.OwnerResolver, "resolve",
+        side_effect=ValueError("Nenhum perfil encontrado"),
+    ):
+
+        asyncio.run(webhooks._process_strava_activity(42, 1))
+        asyncio.run(webhooks._process_strava_activity(43, 2))
+
+    log = capsys.readouterr().out
+
+    assert "Falha ao processar atividade 1 " not in log
+    # desconhecido que NÃO foi desligado continua sendo erro
+    assert "Falha ao processar atividade 2 " in log

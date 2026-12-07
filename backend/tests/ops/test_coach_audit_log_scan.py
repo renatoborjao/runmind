@@ -88,3 +88,20 @@ def test_most_frequent_group_comes_first():
 
     assert out[0].startswith("⚠️ B coisa falhou: 2x (y, z)")
     assert out[1].startswith("⚠️ A coisa falhou: 1x (x)")
+
+
+def test_token_do_bot_nunca_sai_no_relatorio():
+    """A URL do Telegram chega partida no ':' (sem o "https:"), e o token ia
+    junto pro relatório."""
+
+    line = (
+        f"{PREFIX}Envio falhou p/ 'leonardo': Client error '400 Bad Request' "
+        "for url 'https://api.telegram.org/bot123456:AAFAKE_token-xyz/sendMessage'"
+    )
+
+    bare = f"{PREFIX}Falha ao enviar: //api.telegram.org/bot123456:AAFAKE_token-xyz/x"
+
+    out = " ".join(audit.group_swallowed_failures([line, bare]))
+
+    assert out
+    assert "AAFAKE" not in out

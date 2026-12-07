@@ -431,6 +431,14 @@ async def _process_strava_activity(
 
     except Exception as e:
 
+        # desligado da base: o Strava segue mandando os treinos dele, e não
+        # há o que fazer com eles
+        if BlockedAthleteRepository().is_strava_blocked(owner_id):
+
+            print(f"Ignorado: atleta desligado (owner {owner_id})")
+
+            return
+
         # solta a marca pra uma reentrega legítima do Strava poder tentar
         # de novo (senão o treino ficaria sem feedback pra sempre)
         ProcessedActivityGuard().unmark(activity_id)

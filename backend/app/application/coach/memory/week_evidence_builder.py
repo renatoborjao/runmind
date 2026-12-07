@@ -415,7 +415,8 @@ class WeekEvidenceBuilder:
         if rec.short_nights and rec.nights_counted:
 
             parts.append(
-                f"{rec.short_nights} de {rec.nights_counted} noites < 6h"
+                f"{rec.short_nights} de {rec.nights_counted} noites < 6h "
+                "(14 dias)"
             )
 
         if reading.load.acwr is not None:

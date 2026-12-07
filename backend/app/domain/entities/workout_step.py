@@ -153,6 +153,26 @@ def has_open_cooldown(steps: list[WorkoutStep]) -> bool:
     return False
 
 
+def steps_lost(raw) -> bool:
+    """A leitura tolerante abaixo jogaria algum passo fora? Um bloco de tiros
+    descartado calado deixa o treino pela metade (Fernanda 02/12: 1,5 km numa
+    sessão de 4 km)."""
+
+    if not isinstance(raw, list):
+
+        return False
+
+    if len(parse_steps(raw)) != len(raw):
+
+        return True
+
+    return any(
+        steps_lost(item.get("steps"))
+        for item in raw
+        if str(item.get("kind", "")).strip().lower() == REPEAT
+    )
+
+
 def parse_steps(raw) -> list[WorkoutStep]:
     """Lê a lista de passos que a IA emitiu (tolerante a lixo). Passo
     inválido é descartado; nunca levanta."""

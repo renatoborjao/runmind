@@ -222,7 +222,8 @@ class BodyReadingWriter:
                 f"HRV {BodyReadingWriter._hrv_word(rec.hrv_direction)}, "
                 f"FC de repouso {BodyReadingWriter._rhr_word(rec.rhr_direction)}, "
                 f"sono médio {rec.sleep_avg_hours}h "
-                f"({rec.short_nights} de {rec.nights_counted} noites curtas), "
+                f"({rec.short_nights} de {rec.nights_counted} noites curtas "
+                "nos últimos 14 dias), "
                 f"stress médio {rec.stress_avg}, VO2max {rec.vo2max}"
             )
 

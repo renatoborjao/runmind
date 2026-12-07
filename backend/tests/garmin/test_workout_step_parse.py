@@ -1,4 +1,8 @@
-from app.domain.entities.workout_step import parse_steps, total_distance_km
+from app.domain.entities.workout_step import (
+    parse_steps,
+    steps_lost,
+    total_distance_km,
+)
 
 
 # a estrutura REAL da quarta do Renato: aquecimento 2km + 5x(600m+200m) +
@@ -91,3 +95,35 @@ def test_garbage_is_ignored():
 
     assert parse_steps("nonsense") == []
     assert parse_steps([None, 42, {"no_kind": True}]) == []
+
+
+def test_bloco_descartado_e_denunciado():
+
+    assert steps_lost([{"kind": "repeat", "times": 2,
+                        "steps": [{"kind": "interval", "distance_m": 1000}]}])
+    assert steps_lost([{"kind": "repeat", "reps": 2, "steps": [
+        {"kind": "tiro", "distance_m": 1000},
+        {"kind": "recovery", "distance_m": 200}]}])
+    assert not steps_lost(_INTERVAL_RAW)
+    assert not steps_lost(None)
+    assert not steps_lost([])
+
+
+def test_sessao_com_bloco_perdido_nao_encolhe_a_distancia():
+
+    from app.application.coach.planning.ai_session_builder import (
+        build_session_dict,
+    )
+
+    session = build_session_dict("Friday", "run", {
+        "workout_type": "Limiar", "distance_km": 4,
+        "steps": [
+            {"kind": "warmup", "distance_km": 1},
+            {"kind": "repeat", "times": 2,
+             "steps": [{"kind": "interval", "distance_km": 1}]},
+            {"kind": "cooldown", "distance_km": 0.5},
+        ]})
+
+    # vale o número da IA e o relógio não recebe treino pela metade
+    assert session["planned_distance_km"] == 4.0
+    assert session["steps"] == []

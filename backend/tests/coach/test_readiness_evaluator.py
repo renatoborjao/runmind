@@ -155,7 +155,8 @@ def test_caution_signals_em_linguagem_humana():
 
     joined = " | ".join(v.signals)
 
-    assert "noites curtas" in joined
+    # a contagem cobre 14 dias: a frase não pode dizer "essa semana"
+    assert "2 noites curtas nas últimas duas semanas" in joined
     assert "seu HRV vem caindo" in joined
 
 

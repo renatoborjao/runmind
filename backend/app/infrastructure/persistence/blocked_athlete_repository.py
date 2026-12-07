@@ -92,6 +92,13 @@ class BlockedAthleteRepository:
 
         return bool(slug) and slug in self._load()
 
+    def is_strava_blocked(self, athlete_id) -> bool:
+
+        return bool(athlete_id) and any(
+            str(entry.get("strava_athlete_id")) == str(athlete_id)
+            for entry in self._load().values()
+        )
+
     def find_by_address(self, channel: str, address: str) -> str | None:
         """Slug bloqueado dono desse endereço (telegram_id ou telefone)."""
 

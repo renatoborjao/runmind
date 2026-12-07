@@ -130,7 +130,8 @@ class ReadinessEvaluator:
     @staticmethod
     def _concern_phrases(reading: BodyReading) -> tuple[str, ...]:
         """Sinais de ALERTA em linguagem de gente — é o que o coach fala pra
-        narrar o porquê ('seu HRV vem caindo', '2 noites curtas essa semana').
+        narrar o porquê ('seu HRV vem caindo', '2 noites curtas nas últimas duas
+        semanas' — a contagem cobre 14 dias).
         Ordem: o mais 'sentido' primeiro (sono), depois HRV, depois FC."""
 
         rec = reading.recovery
@@ -140,12 +141,15 @@ class ReadinessEvaluator:
 
             if rec.short_nights == 1:
 
-                phrases.append("você teve uma noite curta essa semana")
+                phrases.append(
+                    "você teve uma noite curta nas últimas duas semanas"
+                )
 
             else:
 
                 phrases.append(
-                    f"você teve {rec.short_nights} noites curtas essa semana"
+                    f"você teve {rec.short_nights} noites curtas "
+                    "nas últimas duas semanas"
                 )
 
         if rec.hrv_direction == FALLING and rec.hrv_recent is not None:
@@ -198,6 +202,9 @@ class ReadinessEvaluator:
 
         if rec.short_nights and rec.nights_counted:
 
-            flags.append(f"{rec.short_nights} de {rec.nights_counted} noites < 6h")
+            flags.append(
+                f"{rec.short_nights} de {rec.nights_counted} noites < 6h "
+                "(14 dias)"
+            )
 
         return flags

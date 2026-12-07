@@ -616,6 +616,10 @@ _LOG_PREFIX = re.compile(r"^[A-Z][a-z]{2}\s+\d+\s[\d:]+\s\S+\s\S+?:\s")
 _WHO = re.compile(r"'([^']+)'")
 
 
+# o token do bot vai na URL do Telegram: some ANTES de partir a linha
+_BOT_TOKEN = re.compile(r"bot\d+:[A-Za-z0-9_-]+")
+
+
 def _squash(text: str) -> str:
     """Tira o que varia de linha pra linha (ids, números, URLs) pra agrupar."""
 
@@ -633,7 +637,7 @@ def group_swallowed_failures(lines: list[str]) -> list[str]:
 
     for raw in lines:
 
-        line = _LOG_PREFIX.sub("", raw).strip()
+        line = _BOT_TOKEN.sub("bot<TOKEN>", _LOG_PREFIX.sub("", raw)).strip()
 
         if not line or line.startswith(("{", "[token")) or "update_id" in line:
 

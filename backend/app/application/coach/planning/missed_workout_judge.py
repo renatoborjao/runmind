@@ -1,17 +1,21 @@
 import json
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from google.genai import types
 
 from app.application.coach.planning.ai_session_builder import (
     build_session_dict,
 )
+from app.application.coach.planning.workout_menu import STEPS_RULE
 from app.application.coach.writer.coach_persona import first_name
+from app.core.clock import today_local
 from app.core.config import get_settings
 from app.core.weekdays import WEEKDAYS, weekday_label
 from app.domain.entities.planned_session import PlannedSession
 from app.domain.entities.runner_profile import RunnerProfile
 from app.domain.entities.training_plan import TrainingPlan
+from app.domain.entities.workout_step import steps_lost
 from app.infrastructure.integrations.gemini.client import (
     generate_json,
     repair_json,
@@ -19,10 +23,14 @@ from app.infrastructure.integrations.gemini.client import (
 
 _VALID_DAYS = set(WEEKDAYS.values())
 
+_DAY_INDEX = {name: index for index, name in WEEKDAYS.items()}
+
 MAX_OUTPUT_TOKENS = 1600
 
 PROMPT_TEMPLATE = """Você é o treinador de corrida do Ritmind. O atleta \
 {runner_name} NÃO fez o treino de ontem. Meta: {objective}.
+
+HOJE é {today_label}, {today}.
 
 TREINO QUE FUROU (ontem, {missed_label}): {missed_type}, {missed_distance}.
 
@@ -48,13 +56,16 @@ DECIDA, como treinador, usando o retrato acima:
   sentido. Toda a inteligência é sua, ancorada no retrato. Preencha
   "operations" e a "message" TERMINA perguntando se pode aplicar.
 
-"operations": mudanças só de HOJE em diante, cada uma:
+"operations": mudanças só de HOJE em diante, e só dentro desta semana (até \
+domingo, {sunday}). Dia que já passou não se muda, e a semana que vem é de \
+outro plano: não proponha nela. Se não sobrou o que ajustar, "operations" fica \
+vazio e a "message" não pergunta se pode aplicar. Cada uma:
   {{"action": "replace", "day": "Thursday", "session": {{ ...sessão nova... }}}}
   {{"action": "drop", "day": "Friday"}}
 Sessão nova em "replace": workout_type, distance_km, pace_min, pace_max,
-purpose, structure (lista de passos em texto) e steps (estruturado: kind
-warmup/interval/recovery/cooldown/repeat, com distance_m/distance_km ou
-duration_min, e pace_min/pace_max). Mesma modalidade do dia.
+purpose, structure (lista de passos em texto) e steps. Mesma modalidade do dia.
+O distance_km é o total da sessão, igual ao que a "message" disser.
+{steps_rule}
 
 Responda APENAS JSON. Furo sem impacto:
 {{"impact": "low",
@@ -109,21 +120,11 @@ class MissedWorkoutJudge:
 
         settings = get_settings()
 
-        prompt = PROMPT_TEMPLATE.format(
-            runner_name=first_name(runner.name) or runner.name,
-            objective=plan.objective or runner.goal,
-            missed_label=weekday_label(missed.day),
-            missed_type=missed.workout_type,
-            missed_distance=(
-                f"{missed.planned_distance_km:.0f}km"
-                if missed.planned_distance_km
-                else "sem distância"
-            ),
-            sessions=MissedWorkoutJudge._render_sessions(plan),
-            done=done,
-            total=total,
-            portrait=portrait or "(sem retrato disponível)",
-            patterns=patterns,
+        today = today_local()
+
+        prompt = MissedWorkoutJudge._prompt(
+            first_name(runner.name) or runner.name, plan, missed, done,
+            total, portrait, patterns, today, runner.goal,
         )
 
         return await generate_json(
@@ -134,31 +135,78 @@ class MissedWorkoutJudge:
                 max_output_tokens=MAX_OUTPUT_TOKENS,
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
-            parse=lambda raw: MissedWorkoutJudge._parse(raw, plan),
+            parse=lambda raw: MissedWorkoutJudge._parse(raw, plan, today),
         )
 
     @staticmethod
-    def _render_sessions(plan: TrainingPlan) -> str:
+    def _prompt(
+        name: str,
+        plan: TrainingPlan,
+        missed: PlannedSession,
+        done: int,
+        total: int,
+        portrait: str,
+        patterns: str,
+        today: date,
+        goal: str = "",
+    ) -> str:
+
+        sunday = plan.week_start + timedelta(days=6)
+
+        return PROMPT_TEMPLATE.format(
+            runner_name=name,
+            objective=plan.objective or goal,
+            today_label=weekday_label(WEEKDAYS[today.weekday()]),
+            today=f"{today:%d/%m}",
+            sunday=f"{sunday:%d/%m}",
+            missed_label=weekday_label(missed.day),
+            missed_type=missed.workout_type,
+            missed_distance=(
+                f"{missed.planned_distance_km:g}km"
+                if missed.planned_distance_km
+                else "sem distância"
+            ),
+            sessions=MissedWorkoutJudge._render_sessions(plan, today),
+            done=done,
+            total=total,
+            portrait=portrait or "(sem retrato disponível)",
+            patterns=patterns,
+            steps_rule=STEPS_RULE,
+        )
+
+    @staticmethod
+    def _date_of(plan: TrainingPlan, day: str) -> date:
+
+        return plan.week_start + timedelta(days=_DAY_INDEX[day])
+
+    @staticmethod
+    def _render_sessions(plan: TrainingPlan, today: date) -> str:
 
         lines = []
 
         for session in plan.sessions:
 
             distance = (
-                f"{session.planned_distance_km:.0f}km"
+                f"{session.planned_distance_km:g}km"
                 if session.planned_distance_km
                 else "s/ distância"
             )
 
+            when = MissedWorkoutJudge._date_of(plan, session.day)
+
+            passed = " (já passou)" if when < today else ""
+
             lines.append(
-                f"- {weekday_label(session.day)} ({session.day}): "
-                f"{session.workout_type}, {distance}"
+                f"- {weekday_label(session.day)} {when:%d/%m} "
+                f"({session.day}): {session.workout_type}, {distance}{passed}"
             )
 
         return "\n".join(lines) or "(sem sessões)"
 
     @staticmethod
-    def _parse(raw: str, plan: TrainingPlan) -> MissedJudgment | None:
+    def _parse(
+        raw: str, plan: TrainingPlan, today: date,
+    ) -> MissedJudgment | None:
 
         try:
 
@@ -178,12 +226,40 @@ class MissedWorkoutJudge:
 
             return None
 
+        # mudança que não dá pra aplicar (dia passado, bloco ilegível): pede
+        # outra resposta — descartar só a operação deixaria a mensagem
+        # prometendo o que não vai acontecer
+        if MissedWorkoutJudge._unusable(data.get("operations"), plan, today):
+
+            return None
+
         operations = MissedWorkoutJudge._valid_operations(
             data.get("operations"),
             plan,
         )
 
         return MissedJudgment(message=message, operations=operations)
+
+    @staticmethod
+    def _unusable(raw, plan: TrainingPlan, today: date) -> bool:
+
+        for op in raw if isinstance(raw, list) else []:
+
+            if not isinstance(op, dict) or op.get("day") not in _VALID_DAYS:
+
+                continue
+
+            if MissedWorkoutJudge._date_of(plan, op["day"]) < today:
+
+                return True
+
+            session = op.get("session")
+
+            if isinstance(session, dict) and steps_lost(session.get("steps")):
+
+                return True
+
+        return False
 
     @staticmethod
     def _valid_operations(raw, plan: TrainingPlan) -> list[dict]:

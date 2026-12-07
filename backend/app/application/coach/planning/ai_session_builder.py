@@ -4,7 +4,11 @@ virar operação de proposta. Fonte única usada pela troca de aversão e pelo
 re-plano do 'furou-ontem' — os steps ficam no formato cru da IA (o applier
 reidrata com parse_steps)."""
 
-from app.domain.entities.workout_step import parse_steps, total_distance_km
+from app.domain.entities.workout_step import (
+    parse_steps,
+    steps_lost,
+    total_distance_km,
+)
 
 
 def build_session_dict(day: str, kind: str, raw: dict) -> dict | None:
@@ -19,7 +23,10 @@ def build_session_dict(day: str, kind: str, raw: dict) -> dict | None:
 
     # a distância REAL vem dos PASSOS (aquecimento/recuperações/desaquecimento);
     # o número solto da IA às vezes os esquece. Com passos, eles mandam.
-    step_km = total_distance_km(parse_steps(raw.get("steps")))
+    # passos com bloco ilegível não servem: nem pra somar, nem pro relógio
+    steps = [] if steps_lost(raw.get("steps")) else raw.get("steps") or []
+
+    step_km = total_distance_km(parse_steps(steps))
 
     if step_km is not None:
 
@@ -63,7 +70,7 @@ def build_session_dict(day: str, kind: str, raw: dict) -> dict | None:
         "kind": kind,
         "structure": structure,
         "purpose": purpose,
-        "steps": raw.get("steps") or [],
+        "steps": steps,
     }
 
 
