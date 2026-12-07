@@ -304,3 +304,11 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM:** `~/deploy_backups/20261206-224303`.
 - **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 23131a3`).
 - **Motivo:** Renato 06/12 ("o estimulo precisa considerar a evolucao da forma do atleta... se precisar puxar, PUXE").
+
+## 07/12/2026 — pausa: ler a semana não monta mais plano
+
+- **O que mudou:** `planner/weekly_plan_service.py`: `get_or_generate` passa a respeitar a pausa (devolve a semana já gravada ou uma semana vazia que não é salva). Era por ele que a análise de atividade criava um plano sem IA durante a pausa, e dele saíam lembrete e cobrança. Lab grátis: dossiê e contexto do plano idênticos.
+- **Backup na VM:** `~/deploy_backups/20261207-093155`.
+- **Voltar:** copiar o arquivo do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 96298ba`).
+- **Medir:** próxima atividade de atleta em pausa: análise como treino livre, sem plano novo e sem lembrete.
+- **Motivo:** Renato 07/12 ("Sim, corrigir a pausa"), achado da auditoria semanal.
