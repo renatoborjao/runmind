@@ -13,7 +13,7 @@ from app.application.history.race_forecast import build_range, garmin_seconds_fo
 from app.application.history.runner_metrics import WALK_PACE_CUTOFF
 from app.application.planner.race_time_formatter import RaceTimeFormatter
 from app.domain.entities.training_history import TrainingHistory
-from app.domain.value_objects.sports import RUN_SPORTS
+from app.domain.value_objects.sports import RUN_SPORTS, is_foot_sport
 
 # esforço mínimo pra servir de âncora — abaixo disso é tiro/fragmento, não
 # representa fundo aeróbico o suficiente pra extrapolar uma prova
@@ -24,6 +24,9 @@ RIEGEL_EXPONENT = 1.06
 
 # acima disso a extrapolação (esforço-âncora <-> meta) não é confiável
 MAX_EXTRAPOLATION_RATIO = 4.0
+
+# a âncora sai das N corridas mais recentes — igual ao dossiê do coach (_HISTORY_LIMIT)
+ANCHOR_WINDOW_RUNS = 30
 
 
 class RaceTimePredictor:
@@ -159,12 +162,25 @@ class RaceTimePredictor:
         }
 
     @staticmethod
+    def _recent_runs(history: TrainingHistory) -> list:
+        """As ANCHOR_WINDOW_RUNS corridas a pé mais recentes — a MESMA janela do dossiê
+        do coach (`_HISTORY_LIMIT`). Com janelas diferentes o resumo ancorava num 10 km
+        de 3 meses antes (~1:59) e o coach no treino recente (~2:10), na MESMA
+        mensagem (Renato 06/12)."""
+
+        runs = [a for a in history.activities if is_foot_sport(a.sport)]
+
+        runs.sort(key=lambda a: a.start_date, reverse=True)
+
+        return runs[:ANCHOR_WINDOW_RUNS]
+
+    @staticmethod
     def _best_anchor(history: TrainingHistory):
 
         # GPS quebrado não ancora: Hélio 27/09 recebeu "10 km em ~49:05" de uma
         # corrida com pico de 100,9 km/h ("7,6 km a 4:49"; ele roda 6:50)
         candidates = [
-            a for a in history.activities
+            a for a in RaceTimePredictor._recent_runs(history)
             if (
                 a.sport in RUN_SPORTS
                 and a.distance / 1000 >= MIN_ANCHOR_KM

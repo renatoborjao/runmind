@@ -100,3 +100,34 @@ def test_gps_jump_never_anchors_the_projection():
     )
 
     assert prediction["anchor_date"] == "2026-09-17"
+
+
+def test_the_anchor_comes_only_from_the_30_most_recent_runs():
+    """Mesma janela do dossiê do coach: um 10 km rápido de meses antes, fora das 30
+    corridas mais recentes, não ancora o resumo enquanto o coach usa o recente
+    (Renato 06/12: ~1:59 no bloco × ~2:10 no texto)."""
+
+    from datetime import timedelta
+
+    old_fast = _run(10_000, 3.1, id_=1, day=1, month=6)
+    recent = [
+        make_activity(
+            id=100 + i, sport="Run", distance=8_000, average_speed=2.8,
+            moving_time=int(8_000 / 2.8),
+            start_date=datetime(2026, 9, 1, 7, 0, 0) + timedelta(days=i),
+        )
+        for i in range(30)
+    ]
+
+    result = RaceTimePredictor.predict(
+        TrainingHistory(activities=[*recent, old_fast]), goal_distance_km=21.0975,
+    )
+
+    assert result["anchor_distance_km"] == 8.0
+
+    # dentro da janela, o rápido continua ancorando
+    inside = RaceTimePredictor.predict(
+        TrainingHistory(activities=[*recent[:10], old_fast]), goal_distance_km=21.0975,
+    )
+
+    assert inside["anchor_distance_km"] == 10.0

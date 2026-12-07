@@ -394,14 +394,16 @@ def _plan(**kw) -> TrainingPlan:
     return TrainingPlan(**base)
 
 
-def test_the_plan_message_carries_the_map_line_right_after_the_phase():
+def test_with_the_map_the_plan_phase_line_gives_way_to_it():
+    """Com o mapa, a fase é a dele: "Fase: Construção" ao lado de "base agora"
+    se contradizia (Renato 06/12)."""
 
     with patch(CYCLE, return_value=[_race("2026-12-20", 15.0, "A", "15 km")]):
 
         lines = WeeklyPlanMessageFormatter._phase_lines(_plan(), "mauricio")
 
-    assert lines[0] == "📈 Fase: Construção"
-    assert lines[1].startswith("🗺️ Faltam 8 semanas pra 15 km (20/12)")
+    assert not any(line.startswith("📈 Fase") for line in lines)
+    assert lines[0].startswith("🗺️ Faltam 8 semanas pra 15 km (20/12)")
 
 
 def test_without_a_profile_or_a_race_the_message_is_unchanged():

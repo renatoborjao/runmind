@@ -177,3 +177,24 @@ def test_build_longest_km_of_the_closing_week():
     review = WeeklyReviewBuilder.build(runner, history, reference_date=REFERENCE)
 
     assert review["longest_km"] == 14.0
+
+
+def test_paused_before_the_week_means_no_plan_adherence():
+    """Em pausa desde antes da semana: não há plano do coach — sem "4 de 4 ✅" nem
+    sequência de semanas (Mauricio 06/12)."""
+
+    week = date(2026, 11, 30)
+
+    paused = make_runner(id="pausado")
+    paused.paused_since = "2026-11-25"
+
+    assert WeeklyReviewBuilder._paused_before(paused, week) is True
+
+    mid_week = make_runner(id="pausou_na_semana")
+    mid_week.paused_since = "2026-12-02"
+
+    assert WeeklyReviewBuilder._paused_before(mid_week, week) is False
+
+    active = make_runner(id="ativo")
+
+    assert WeeklyReviewBuilder._paused_before(active, week) is False

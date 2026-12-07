@@ -72,6 +72,10 @@ class WeeklyReviewBuilder:
             comparison["current_week"]["week_start"]
         )
 
+        # em PAUSA desde antes da semana: não há plano do coach pra cumprir — o
+        # resumo não conta "4 de 4 ✅" nem sequência de semanas (Mauricio 06/12)
+        paused = WeeklyReviewBuilder._paused_before(runner, review_week)
+
         return {
             "week_start": comparison["current_week"]["week_start"],
             "comparison": comparison,
@@ -80,12 +84,12 @@ class WeeklyReviewBuilder:
             "goal": WeeklyReviewBuilder._goal_data(
                 runner, history, reference_date,
             ),
-            "adherence": WeeklyReviewBuilder._adherence(
+            "adherence": None if paused else WeeklyReviewBuilder._adherence(
                 runner.id,
                 history,
                 review_week,
             ),
-            "adherence_history": AdherenceAnalyzer.analyze(
+            "adherence_history": None if paused else AdherenceAnalyzer.analyze(
                 WeeklyReviewBuilder._all_plans(runner.id),
                 history,
                 until_week=review_week,
@@ -155,6 +159,24 @@ class WeeklyReviewBuilder:
             "has_race": has_race,
             "predicted_time": predicted_time,
         }
+
+    @staticmethod
+    def _paused_before(runner: RunnerProfile, review_week: date) -> bool:
+        """O atleta pediu PAUSA no dia do início da semana que fecha, ou antes dele?"""
+
+        since = getattr(runner, "paused_since", None)
+
+        if not since:
+
+            return False
+
+        try:
+
+            return date.fromisoformat(str(since)[:10]) <= review_week
+
+        except ValueError:
+
+            return False
 
     @staticmethod
     def _adherence(

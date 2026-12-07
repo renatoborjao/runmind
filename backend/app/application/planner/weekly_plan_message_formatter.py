@@ -100,13 +100,15 @@ class WeeklyPlanMessageFormatter:
 
             lines.append(f"📦 Bloco: {plan.block_label}")
 
-        label = PHASE_LABELS.get(plan.phase)
+        map_line = WeeklyPlanMessageFormatter._map_line(plan, profile)
+
+        # com o MAPA até a prova, a fase é a dele ("base agora → construção 11/01"):
+        # a fase do plano é outra conta e ao lado dele se contradizia (Renato 06/12)
+        label = None if map_line else PHASE_LABELS.get(plan.phase)
 
         if label:
 
             lines.append(f"📈 Fase: {label}")
-
-        map_line = WeeklyPlanMessageFormatter._map_line(plan, profile)
 
         if map_line:
 
