@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from app.application.coach.intelligence.training_pause import TrainingPause
 from app.application.history.runner_baseline_builder import (
     RunnerBaselineBuilder,
 )
@@ -43,6 +44,19 @@ class WeeklyPlanService:
         repository = WeeklyPlanRepository()
 
         existing = repository.load(profile)
+
+        # atleta em PAUSA: ler a semana não monta plano. É por aqui que passam a
+        # análise de atividade, o chat e o app, e um plano gravado viraria
+        # lembrete e cobrança (Mauricio, 30/11).
+        if runner.paused_since:
+
+            if existing is not None and existing.week_start >= current_week_start:
+
+                return existing
+
+            return TrainingPause.empty_plan(
+                runner, goal.name, current_week_start,
+            )
 
         # Atleta com treinador humano: NUNCA gera plano. Acompanha o
         # último plano enviado (mesmo de semana anterior) ou um plano

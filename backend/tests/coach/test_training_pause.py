@@ -21,6 +21,7 @@ from app.application.coach.intelligence.training_pause import (
 )
 from app.application.coach.planning.ai_plan_service import AIPlanService
 from app.application.planner.weekly_plan_notifier import WeeklyPlanNotifier
+from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.domain.entities.memory_entry import MemoryEntry
 from app.domain.entities.plan_proposal import PlanProposal
 from app.domain.entities.planned_session import PlannedSession
@@ -32,6 +33,7 @@ SERVICE = "app.application.coach.planning.ai_plan_service"
 EXECUTOR = "app.application.coach.conversation.coach_brain_executor"
 APPLIER = "app.application.coach.conversation.plan_change_applier"
 NOTIFIER = "app.application.planner.weekly_plan_notifier"
+WEEKLY = "app.application.planner.weekly_plan_service"
 
 WEEK = date(2026, 11, 30)
 
@@ -315,3 +317,46 @@ def test_short_replies_are_recognised(text):
 def test_other_subjects_are_not_a_short_reply(text):
 
     assert not ProposalReplyDetector.is_short_reply(text)
+
+
+def _get_or_generate(existing, external=False):
+
+    with (
+        patch(f"{WEEKLY}.WeeklyPlanRepository") as repo,
+        patch(f"{WEEKLY}.TrainingPlanner") as planner,
+    ):
+        repo.return_value.load.return_value = existing
+
+        plan = WeeklyPlanService.get_or_generate(
+            profile="fulano",
+            runner=make_runner(paused_since="2026-11-25", external_coach=external),
+            assessment=MagicMock(), metrics=MagicMock(), goal=MagicMock(),
+            reference_date=date(2026, 12, 2),
+        )
+
+    return plan, planner, repo.return_value
+
+
+# a análise de atividade, o chat e o app leem o plano por aqui, sem passar pela IA
+@pytest.mark.parametrize("external", [False, True])
+@pytest.mark.parametrize("existing", [None, _plan(date(2026, 11, 16))])
+def test_reading_the_week_never_builds_a_plan_during_a_pause(existing, external):
+
+    plan, planner, repo = _get_or_generate(existing, external)
+
+    assert plan.source == PAUSED_SOURCE
+    assert plan.sessions == []
+    assert plan.week_start == WEEK
+    planner.generate.assert_not_called()
+    repo.save.assert_not_called()
+
+
+def test_reading_the_week_keeps_the_stored_one_during_a_pause():
+
+    stored = _plan()
+
+    plan, planner, repo = _get_or_generate(stored)
+
+    assert plan is stored
+    planner.generate.assert_not_called()
+    repo.save.assert_not_called()
