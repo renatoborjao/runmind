@@ -70,10 +70,13 @@ def _parse_race_time(text: str | None) -> int | None:
     return h * 3600 + m * 60 + s
 
 
-def _gap_phrase(proj_sec: int, target_sec: int) -> str:
-    """Compara a projeção com a meta e devolve a leitura pro coach."""
+def _gap_phrase(proj_sec: int, target_sec: int, proven: bool = False) -> str:
+    """Compara a projeção com a meta e devolve a leitura pro coach. `proven`: o
+    número veio do que o atleta já correu (não do Garmin)."""
 
     diff = proj_sec - target_sec
+
+    source = "pelo que ele já correu, " if proven else ""
 
     mins = abs(diff) // 60
 
@@ -84,19 +87,20 @@ def _gap_phrase(proj_sec: int, target_sec: int) -> str:
     if diff <= 0:
 
         return (
-            f"a projeção JÁ alcança a meta (folga de {gap}) — dá pra CONFIRMAR/"
-            "afinar com qualidade específica da prova, sem inflar volume à toa"
+            f"{source}a projeção JÁ alcança a meta (folga de {gap}) — PUXE a "
+            "qualidade específica da prova (ritmo-alvo, limiar) pra confirmar e "
+            "afinar; não segure por cautela, só não infle volume à toa"
         )
 
     if diff <= 90:
 
         return (
-            f"falta {gap} pra meta — está PERTO; dá pra mirar com qualidade "
-            "específica bem dosada (limiar/ritmo de prova), progressão gradual"
+            f"{source}falta {gap} pra meta — está PERTO; PUXE a qualidade "
+            "específica (limiar/ritmo de prova) com progressão firme"
         )
 
     return (
-        f"a meta ainda está {gap} à frente da projeção — periodize com "
+        f"{source}a meta ainda está {gap} à frente da projeção — periodize com "
         "paciência (base aeróbica + qualidade gradual); não force o ritmo de "
         "prova ainda"
     )
@@ -169,7 +173,15 @@ def race_projection_directive(
 
                 if target_sec:
 
-                    reading = _gap_phrase(proj_sec, target_sec)
+                    # a distância até a meta pelo que ele JÁ PROVOU (prova/treino real,
+                    # ajustado pela forma) quando houver; o Garmin só sem histórico.
+                    # Medir só pelo Garmin segurava quem a prova real já põe na meta
+                    # (Renato 06/12: "se precisar puxar, PUXE")
+                    reading = _gap_phrase(
+                        int(history_seconds) if history_seconds else proj_sec,
+                        target_sec,
+                        proven=bool(history_seconds),
+                    )
 
                     return (
                         f"{_HEAD}pro alvo de {goal.race_label} o Garmin projeta "

@@ -129,6 +129,7 @@ class MonthlyRecapBuilder:
 
         return RaceTimePredictor.predict_formatted(
             history, goal.distance_km, goal.target_time, profile=profile,
+            reference_date=reference,
         )
 
     @staticmethod

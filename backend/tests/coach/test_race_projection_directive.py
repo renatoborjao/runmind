@@ -76,3 +76,16 @@ def test_parse_meia_maratona_com_horas():
 
     assert "1:57:44" in out
     assert "2min44" in out
+
+
+def test_the_gap_to_the_goal_follows_what_he_already_ran_not_only_the_garmin():
+    """Renato 06/12 ("se precisar puxar, PUXE"): Garmin 51:26 diria "falta pra 50:00",
+    mas a prova real dele já projeta 49:40 — o coach não pode segurar."""
+
+    out = race_projection_directive(_PRED, _goal(), history_seconds=2980)
+
+    assert "pelo que ele já correu" in out
+    assert "JÁ alcança" in out
+    assert "PUXE" in out
+    # o número do Garmin segue citado como estimativa
+    assert "51:26" in out

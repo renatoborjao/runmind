@@ -139,7 +139,9 @@ class WelcomeReading:
 
         for dist in WelcomeReading._distance_candidates(goal.distance_km):
 
-            prediction = RaceTimePredictor.predict(history, dist)
+            prediction = RaceTimePredictor.predict(
+                history, dist, reference_date=today_local(),
+            )
 
             if prediction is None:
 

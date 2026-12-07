@@ -1,8 +1,22 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from app.application.history.race_time_predictor import RaceTimePredictor
 from app.domain.entities.training_history import TrainingHistory
 from tests.coach.factories import make_activity
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _today(monkeypatch):
+    """As corridas dos testes são de julho/2026: "hoje" logo depois delas."""
+
+    from datetime import date
+
+    monkeypatch.setattr(
+        "app.application.history.race_time_predictor.today_local",
+        lambda: date(2026, 7, 31),
+    )
 
 
 def _run(distance_m, speed, sport="Run", id_=1, day=1, month=7):
@@ -97,37 +111,67 @@ def test_gps_jump_never_anchors_the_projection():
 
     prediction = RaceTimePredictor.predict(
         TrainingHistory(activities=[broken, real]), goal_distance_km=10.0,
+        reference_date=date(2026, 9, 20),
     )
 
     assert prediction["anchor_date"] == "2026-09-17"
 
 
-def test_the_anchor_comes_only_from_the_30_most_recent_runs():
-    """Mesma janela do dossiê do coach: um 10 km rápido de meses antes, fora das 30
-    corridas mais recentes, não ancora o resumo enquanto o coach usa o recente
-    (Renato 06/12: ~1:59 no bloco × ~2:10 no texto)."""
 
-    from datetime import timedelta
+class _Evo:
+    """Dublê do veredito de forma (só o que a previsão lê)."""
 
-    old_fast = _run(10_000, 3.1, id_=1, day=1, month=6)
-    recent = [
-        make_activity(
-            id=100 + i, sport="Run", distance=8_000, average_speed=2.8,
-            moving_time=int(8_000 / 2.8),
-            start_date=datetime(2026, 9, 1, 7, 0, 0) + timedelta(days=i),
-        )
-        for i in range(30)
-    ]
+    def __init__(self, direction, stale=False, days_since_last_run=2):
 
-    result = RaceTimePredictor.predict(
-        TrainingHistory(activities=[*recent, old_fast]), goal_distance_km=21.0975,
+        self.direction = direction
+        self.stale = stale
+        self.days_since_last_run = days_since_last_run
+        self.ef_long = None
+        self.ef = None
+
+
+def _race_profile(monkeypatch, dates):
+
+    monkeypatch.setattr(
+        RaceTimePredictor, "_race_dates", staticmethod(lambda profile: set(dates)),
     )
 
-    assert result["anchor_distance_km"] == 8.0
 
-    # dentro da janela, o rápido continua ancorando
-    inside = RaceTimePredictor.predict(
-        TrainingHistory(activities=[*recent[:10], old_fast]), goal_distance_km=21.0975,
+def test_an_old_training_run_no_longer_anchors_but_a_race_does(monkeypatch):
+    """Treino de mais de 12 semanas não diz a forma de hoje; PROVA de até 6 meses
+    diz (Renato 06/12: a Netshoes 10K de 23/08 sumia e a previsão ia pra ~2:10)."""
+
+    old = _run(10_000, 3.1, id_=1, day=23, month=8)
+    recent = _run(9_000, 2.8, id_=2, day=3, month=12)
+    history = TrainingHistory(activities=[recent, old])
+    today = date(2026, 12, 6)
+
+    as_training = RaceTimePredictor.predict(history, 21.0975, reference_date=today)
+
+    assert as_training["anchor_date"] == "2026-12-03"
+
+    _race_profile(monkeypatch, {"2026-08-23"})
+
+    as_race = RaceTimePredictor.predict(
+        history, 21.0975, profile="x", reference_date=today,
+        evolution=_Evo("STABLE"),
     )
 
-    assert inside["anchor_distance_km"] == 10.0
+    assert as_race["anchor_date"] == "2026-08-23"
+    assert as_race["anchor_kind"] == "race"
+    assert as_race["form_penalty"] == 0.0
+
+
+def test_the_form_decides_how_much_an_old_race_is_still_worth():
+
+    age = 105
+
+    assert RaceTimePredictor.form_penalty(_Evo("IMPROVING"), age) == 0.0
+    assert RaceTimePredictor.form_penalty(_Evo("STABLE"), age) == 0.0
+    assert RaceTimePredictor.form_penalty(_Evo("DECLINING"), age) == 0.02
+    # parado 6 semanas: ~1,5% por semana além de 2
+    stopped = _Evo("STABLE", stale=True, days_since_last_run=42)
+    assert abs(RaceTimePredictor.form_penalty(stopped, age) - 0.06) < 1e-9
+    # sem leitura de forma: desgaste leve pelo tempo, nunca acima de 10%
+    assert 0 < RaceTimePredictor.form_penalty(None, age) < 0.03
+    assert RaceTimePredictor.form_penalty(_Evo("STABLE", True, 400), age) == 0.10

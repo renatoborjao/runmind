@@ -49,9 +49,12 @@ def fitness_plan_directive(evo: FitnessEvolution) -> str:
 
         return (
             f"{_HEAD}a forma dele SUBIU {period}{corrob} — o corpo respondeu ao "
-            "trabalho. Abre espaço pra evoluir a dose: um pouco mais de volume "
-            "OU avançar/introduzir qualidade rumo à meta, conforme o momento "
-            f"dele.{_TAIL_GRADUAL}"
+            "trabalho. PUXE: o estímulo acompanha a forma, então avance a dose "
+            "nesta semana (mais volume OU qualidade mais exigente rumo à meta, "
+            "conforme o momento dele) em vez de repetir a semana por cautela. "
+            "Um degrau firme, ancorado no que ele vem executando — ajuste GRADUAL "
+            "não é repetir: não vire o plano de cabeça pra baixo, mas também não "
+            "segure quem está evoluindo."
         )
 
     if evo.direction == EVO_DECLINING:

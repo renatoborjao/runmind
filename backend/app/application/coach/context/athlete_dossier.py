@@ -761,7 +761,26 @@ class AthleteDossier:
 
                 return None
 
-            prediction = RaceTimePredictor.predict(data.history, distance)
+            # o histórico INTEIRO do arquivo (não só as 30 do dossiê) e o perfil: a
+            # prova de até 6 meses conta, ajustada pela forma — a mesma conta do resumo
+            from app.application.use_cases.load_training_history import (
+                LoadTrainingHistory,
+            )
+            from app.domain.entities.training_history import TrainingHistory
+            from app.domain.value_objects.sports import is_foot_sport
+
+            runs = LoadTrainingHistory._dedup(
+                sorted(
+                    (a for a in data.activities if is_foot_sport(a.sport)),
+                    key=lambda a: a.start_date,
+                    reverse=True,
+                )
+            )
+
+            prediction = RaceTimePredictor.predict(
+                TrainingHistory(activities=runs), distance, profile=data.profile,
+                reference_date=data.today, evolution=AthleteDossier._form_of(data),
+            )
 
             return prediction["predicted_seconds"] if prediction else None
 

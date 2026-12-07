@@ -65,7 +65,10 @@ def test_improving_opens_room_to_progress_gradually():
 
     assert "FORMA" in directive
     assert "SUBIU" in directive
-    assert "evoluir a dose" in directive
+    # Renato 06/12: "o estímulo precisa considerar a evolução da forma... se
+    # precisar puxar, PUXE"
+    assert "PUXE" in directive
+    assert "avance a dose" in directive
 
 
 def test_stable_suggests_quality_to_break_plateau():

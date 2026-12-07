@@ -142,6 +142,7 @@ class WeeklyReviewBuilder:
         predicted_time = (
             RaceTimePredictor.predict_formatted(
                 history, goal.distance_km, goal.target_time, profile=runner.id,
+                reference_date=reference_date,
             )
             if has_race
             else None
