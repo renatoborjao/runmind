@@ -290,3 +290,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM:** `~/deploy_backups/20261126-214516` (código entrou com a chave desligada); `.env` anterior em `~/runmind/backend/.env.bak-antes-claude`.
 - **Voltar:** no `~/runmind/backend/.env` trocar para `AI_PROVIDER=gemini` e `sudo systemctl restart runmind.service` (o código pode ficar). Pra tirar o código: copiar os arquivos do stamp e apagar `app/infrastructure/integrations/claude/`.
 - **Motivo:** Renato 26/11 ("vamos alterar então todo o consumo do gemini para o consumo dessa api do claude").
+
+## 06/12/2026 — uma previsão de prova só, fase sem contradizer o mapa, sem aderência na pausa
+
+- **O que mudou:** `history/race_time_predictor.py` passa a ancorar só nas 30 corridas a pé mais recentes (a mesma janela do dossiê do coach). O bloco "Rumo à prova" do resumo pegava um 10 km de três meses antes (~1:59) enquanto o texto do coach falava em 2:03–2:10. `planner/weekly_plan_message_formatter.py`: com o mapa até a prova, sai a linha "📈 Fase:" ("Construção" contra "base agora"). `review/weekly_review_builder.py`: atleta em pausa desde antes da semana não recebe "X de Y treinos do plano" nem a sequência de semanas. Lab grátis: dossiê e contexto do plano iguais nos 5 atletas.
+- **Backup na VM:** `~/deploy_backups/20261206-220924`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 6ff1918`).
+- **Motivo:** Renato 06/12 ("vamos arrumar as incoerencias por hora..envio de mensagem ao mauricio..e as informacoe do texto pra mim").
