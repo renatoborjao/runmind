@@ -312,3 +312,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Voltar:** copiar o arquivo do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service` (ou `git revert 96298ba`).
 - **Medir:** próxima atividade de atleta em pausa: análise como treino livre, sem plano novo e sem lembrete.
 - **Motivo:** Renato 07/12 ("Sim, corrigir a pausa"), achado da auditoria semanal.
+
+## 07/12/2026 — achados da auditoria: propostas, dias informados, polimento, noites curtas
+
+- **O que mudou**: (1) proposta de treino perdido recebe o dia de hoje e a regra dos passos; resposta que mexe em dia passado ou traz bloco de repetição ilegível é refeita, e sessão com bloco ilegível mantém a distância da IA sem passos (`missed_workout_judge`, `ai_session_builder`, `workout_step.steps_lost`); (2) memória guarda os dias informados para uma semana que ainda não começou; (3) aviso de polimento só em prova com 2+ semanas de polimento (acima de 16 km); em 5/10 km quem avisa é o toque da semana da prova; (4) noites curtas dizem 14 dias, não "essa semana"; (5) Strava de atleta desligado não vira erro; auditoria esconde o token do bot (`ops/coach_audit.py`, copiado pra `~/ops/`). Nota `m-bf84e6f8` do Leonardo ganhou os dias 14/12 e 18/12.
+- **Backup na VM**: `~/deploy_backups/20261207-103722` (código) e `~/deploy_backups/20261207-103722-memoria` (nota).
+- **Voltar**: `git revert a781a61` + `bash ops/deploy_back.sh` com os mesmos arquivos; a nota, copiar o arquivo do backup de volta.
+- **Motivo**: auditoria semanal (Fernanda 02/12 e 05/12, Hélio 06/12, Leonardo 04/12 e 06/12). A corrida do Hélio que chegou durante o plano de domingo ficou como está (decisão do Renato).
