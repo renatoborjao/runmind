@@ -319,3 +319,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM**: `~/deploy_backups/20261207-103722` (código) e `~/deploy_backups/20261207-103722-memoria` (nota).
 - **Voltar**: `git revert a781a61` + `bash ops/deploy_back.sh` com os mesmos arquivos; a nota, copiar o arquivo do backup de volta.
 - **Motivo**: auditoria semanal (Fernanda 02/12 e 05/12, Hélio 06/12, Leonardo 04/12 e 06/12). A corrida do Hélio que chegou durante o plano de domingo ficou como está (decisão do Renato).
+
+## 08/12/2026 — estímulo curto julgado pela intenção, não por segundos de pace
+
+- **O que mudou**: em tiro de até ~90 s (ou ~300 m), a análise recebe o bloco fora da faixa por até 15 s/km como variação normal do relógio (não vira "fora da faixa" nem ponto de atenção); acima disso aponta sem bronca de segundos (`ai_analysis_writer.short_rep_note` + regra "ESTÍMULO CURTO" no prompt). O cardápio do plano orienta prescrever tiro curto/aceleração/cadência pela sensação e técnica, com pace só de referência, e o passo no relógio sem alvo de pace (`workout_menu`). Tiro longo, limiar e ritmo de prova seguem cobrando pace. Lab sem IA: dossiê e contexto do plano iguais nos 5 atletas.
+- **Backup na VM**: `~/deploy_backups/20261208-164327`.
+- **Voltar**: `git revert 7e09482` + `bash ops/deploy_back.sh app/application/coach/writer/ai_analysis_writer.py app/application/coach/planning/workout_menu.py`.
+- **Motivo**: Renato 08/12 ("você me manda tiro de 1 minuto e quer que eu crave em 6? O pace do relógio não é real time") — 6x 1 min de cadência a 5:53-5:54 numa faixa 6:00-6:20 viraram "nenhum ficou na faixa" e ponto de atenção repetido.
