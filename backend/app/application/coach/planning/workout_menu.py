@@ -80,6 +80,11 @@ WORKOUT_MENU = """\
       treino de qualidade — em passo aberto (sem alvo).
     * Cadência: rodagem leve com trechos focados em passada curta e rápida
       (ex.: 6x1min pensando em cadência alta) — economia e menos impacto.
+    * Estímulo CURTO (tiro de até ~90 s, acelerações, cadência): o pace do
+      relógio não acompanha em tempo real num trecho desse tamanho, então o
+      atleta não tem como acertar faixa estreita. Prescreva pela SENSAÇÃO e
+      pela técnica (solto, passada curta e rápida, sem virar sprint) e dê o
+      pace só como referência aproximada ("por volta de 6:10/km").
   O cardápio é o PONTO DE PARTIDA, não uma caixa fechada: qualquer estrutura
   que um treinador de verdade prescreveria é válida — e se o atleta PEDIR um
   tipo (mesmo fora da lista), monte-o. Isto vale pra TODOS os tipos, não só o
@@ -120,7 +125,7 @@ relógio). Use os blocos reais do treino, na ordem:
 subida "até o topo", recuperação por sensação)
     * alvo: "pace_min"/"pace_max" (mm:ss por km; min = mais rápido) OU \
 "hr_min"/"hr_max" (bpm — use em subida, trilha, calor, rodagem por FC); \
-recuperação/aquecimento podem ir sem alvo
+recuperação/aquecimento podem ir sem alvo; estímulo CURTO (até ~90 s: acelerações, cadência) vai sem alvo de pace — o relógio apitaria a cada segundo sem o atleta conseguir corrigir a tempo
     * "repeat" agrupa o que se repete: {"kind":"repeat","reps":6,"steps":[bloco \
 de esforço, bloco de recuperação]} (repeat dentro de repeat vale pra séries)
   O formato aceita QUALQUER treino: contínuo, intervalado, pirâmide, subida, \

@@ -22,7 +22,7 @@ from app.application.history.hr_zone_history import HrZoneHistory
 from app.application.planner.pace_formatter import PaceFormatter
 from app.core.clock import today_local
 from app.core.config import get_settings
-from app.domain.entities.workout_step import has_open_cooldown
+from app.domain.entities.workout_step import INTERVAL, has_open_cooldown
 from app.domain.entities.workout_structure import WorkoutStructure
 from app.domain.value_objects.hr_zones import zone_share_label
 from app.infrastructure.integrations.gemini.client import (
@@ -177,6 +177,12 @@ passo); fale de pace, percepção e estrutura.
 o pace nem elogie ritmo. Se a FC ou o esforço percebido contradisseram o que \
 o treino pedia (ex.: limiar com FC 110 e esforço 2/10), diga que NÃO foi um \
 treino de qualidade, não que foi um sucesso.
+- ESTÍMULO CURTO (tiro de até ~90 s, acelerações, cadência, educativo): o \
+pace do relógio não acompanha em tempo real num tiro desse tamanho — poucos \
+segundos por km fora da faixa é execução normal, não erro nem padrão a \
+cobrar. Julgue pela INTENÇÃO (passada/cadência, solto, sem virar sprint) e \
+pela FC da recuperação; segundos de pace só viram assunto se o tiro virou \
+outro treino.
 - CAUSA SÓ COM LASTRO: o SONO (curto OU longo) só explica o treino se o \
 dossiê NÃO disser que, pra ELE, o sono não muda a execução (sono × \
 execução) — nesse caso nem culpe a noite curta nem premie a noite boa. E \
@@ -213,6 +219,12 @@ fazer DIFERENTE nele (teto de FC, ritmo, dose, sono). Nada genérico tipo \
 "descanse bem" ou "se houver fadiga, pegue leve".
 {{"headline": "...", "analysis": ["..."], "attention": null, "next_step": "..."}}
 """
+
+
+# tiro curto: o pace do relógio não estabiliza a tempo (ver short_rep_note)
+SHORT_REP_MAX_SEC = 90
+SHORT_REP_MAX_M = 300
+SHORT_REP_PACE_SLACK = 15  # s/km
 
 
 class AIAnalysisWriter:
@@ -1212,6 +1224,45 @@ class AIAnalysisWriter:
         return None
 
     @staticmethod
+    def short_rep_note(block, outside: str | None) -> str | None:
+        """Estímulo CURTO (tiro de até ~90 s ou ~300 m): o pace do relógio mal estabiliza antes
+        de acabar, então o atleta não tem como acertar uma faixa estreita em tempo real
+        (Renato 08/12: 6x 1 min de cadência a 6:00-6:20, "nenhum ficou na faixa" e ponto de
+        atenção por 6-7 s/km). É DADO + diretriz pra IA julgar pela intenção, não veredito."""
+
+        if block.kind != INTERVAL or not outside:
+
+            return None
+
+        duration = block.planned_duration_sec
+        distance = block.planned_distance_m
+
+        short = (duration and duration <= SHORT_REP_MAX_SEC) or (
+            not duration and distance and distance <= SHORT_REP_MAX_M
+        )
+
+        if not short:
+
+            return None
+
+        gap = int(outside.split(" ", 1)[0])
+
+        if gap <= SHORT_REP_PACE_SLACK:
+
+            return (
+                f" [estímulo curto: pace {outside} da faixa é variação normal — o relógio não "
+                "acompanha em tempo real num tiro desse tamanho. NÃO diga que saiu da faixa "
+                "nem faça disso ponto de atenção; julgue pela intenção (passada/cadência, "
+                "sem virar sprint)]"
+            )
+
+        return (
+            f" [pace fora do alvo ({outside}) — estímulo curto: o relógio não acompanha em "
+            "tempo real; se comentar, fale da intenção (não virar sprint), sem bronca de "
+            "segundos]"
+        )
+
+    @staticmethod
     def _block_comparison_fact(comparison, aerobic_ceiling: int | None = None) -> str:
         """Comparação EXATA bloco-a-bloco (PlannedExecutionMatcher) — cada
         bloco já traz o veredito calculado por código; a IA só narra. Nos
@@ -1259,7 +1310,13 @@ class AIAnalysisWriter:
                 block.executed_pace, block.pace_min, block.pace_max,
             )
 
-            if block.within_target is True and outside:
+            short_note = AIAnalysisWriter.short_rep_note(block, outside)
+
+            if short_note:
+
+                seg += short_note
+
+            elif block.within_target is True and outside:
 
                 # o pareamento aceita 3% de folga: 5:47 numa faixa 5:30–5:45 passa como ✅, e a
                 # IA escrevia "dentro da faixa, exatamente como planejado" (Mauricio 15/11)
