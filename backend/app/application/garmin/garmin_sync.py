@@ -55,12 +55,20 @@ def foreign_note(items: list[dict], from_app: bool = False) -> str:
     )
 
 # pedido EXPLÍCITO de sincronizar (vale a qualquer momento, sem oferta ativa)
+# Verbo e relógio PERTO um do outro, e só em mensagem curta: antes era
+# "manda" ... (qualquer coisa) ... "relógio", e uma conversa sobre o treino
+# ("você me manda tiro de 1 min… o pace do relógio não é real time") virou
+# push pro Garmin sem resposta (Renato 08/12). Pedido de sincronizar é curto.
 _EXPLICIT_REGEXES = [
-    re.compile(r"\b(manda|poe|poem|coloca|joga|sincroniza|envia|passa|bota)\b"
-               r".*\b(garmin|relogio)\b"),
-    re.compile(r"\b(garmin|relogio)\b.*\b(manda|poe|sincroniza|envia|quero)\b"),
-    re.compile(r"\bquero\b.*\b(no|pro|para o)\b.*\b(garmin|relogio)\b"),
+    re.compile(r"\b(manda|mandar|poe|poem|coloca|joga|sincroniza|envia|passa|bota)\b"
+               r"(?:\s+\S+){0,4}?\s+(garmin|relogio)\b"),
+    re.compile(r"^\W*(garmin|relogio)\b\W*(?:\s+\S+){0,1}?\s+(manda|sincroniza|envia)\b"),
+    re.compile(r"\bquero\b(?:\s+\S+){0,3}?\s+(no|pro|pra|para o|ao)\s+"
+               r"(?:meu\s+)?(garmin|relogio)\b"),
 ]
+
+# acima disso é conversa, não comando (deixa a IA responder)
+_EXPLICIT_MAX_WORDS = 12
 
 # respostas afirmativas curtas (só contam quando há oferta pendente)
 _AFFIRMATIVE = {
@@ -171,7 +179,9 @@ class GarminSync:
 
                 return "Beleza, deixo esses treinos como estão no teu Garmin. 👍"
 
-        explicit = any(rx.search(norm) for rx in _EXPLICIT_REGEXES)
+        explicit = len(norm.split()) <= _EXPLICIT_MAX_WORDS and any(
+            rx.search(norm) for rx in _EXPLICIT_REGEXES
+        )
 
         if not explicit and not pending:
 

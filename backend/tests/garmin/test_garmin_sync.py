@@ -134,3 +134,48 @@ def test_push_with_no_successful_sessions_reports_problem():
 
     push.assert_awaited_once()
     assert "nao consegui" in reply.lower() or "não consegui" in reply.lower()
+
+
+def test_talk_about_workout_mentioning_watch_is_not_a_push():
+    """Renato 08/12: conversa sobre o treino com "manda" e "relógio" longe um
+    do outro virou push pro Garmin e a pergunta ficou sem resposta."""
+
+    reply, _, push = _handle(
+        "Chefe, em relação ao treino de hj...voce me manda tiro de 1minuto e "
+        "quer q eu crave em 6? Eh dificil...O pace do relógio atualiza mas n "
+        "eh real time n",
+        pending=False, connected=True, push_results=_OK_LONGAO,
+    )
+
+    assert reply is None
+    push.assert_not_awaited()
+
+
+def test_watch_complaint_is_not_a_push():
+
+    for text in (
+        "o relogio manda o pace atrasado",
+        "o garmin nao mostra o pace que eu quero",
+    ):
+        reply, _, push = _handle(
+            text, pending=False, connected=True, push_results=_OK_LONGAO,
+        )
+        assert reply is None, text
+        push.assert_not_awaited()
+
+
+def test_explicit_request_variants_still_push():
+
+    for text in (
+        "manda os treinos pro relógio",
+        "pode mandar pro meu Garmin?",
+        "sincroniza o garmin",
+        "coloca a semana no meu relógio por favor",
+        "quero no relogio",
+        "garmin, manda ai",
+    ):
+        reply, _, push = _handle(
+            text, pending=False, connected=True, push_results=_OK_LONGAO,
+        )
+        push.assert_awaited_once()
+        assert "Garmin" in reply, text
