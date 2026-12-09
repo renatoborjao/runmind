@@ -49,8 +49,10 @@ class ConversationRepository:
         text: str,
         display_text: str | None = None,
         attachment: dict | None = None,
+        source: str | None = None,
     ) -> None:
-        """`text` é o que o coach LÊ (vai pro contexto da IA — p.ex. a descrição
+        """`source` (só na resposta): "coach" ou "atalho" — quem respondeu.
+        `text` é o que o coach LÊ (vai pro contexto da IA — p.ex. a descrição
         da foto). `display_text` é o que o app MOSTRA no balão quando difere
         (a legenda que o atleta escreveu); `attachment` liga a mídia do turno
         (ex.: {"type": "image", "id": ...} em ChatMediaStore)."""
@@ -72,6 +74,10 @@ class ConversationRepository:
         if attachment:
 
             turn["attachment"] = attachment
+
+        if source:
+
+            turn["source"] = source
 
         turns.append(turn)
 

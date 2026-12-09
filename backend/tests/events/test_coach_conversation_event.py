@@ -122,6 +122,7 @@ def test_execute_orchestrates_context_reply_persistence_and_notification():
         "renato",
         role="assistant",
         text="Bom dia! Foi um baita treino ontem.",
+        source="coach",
     )
 
     mock_notification.send.assert_awaited_once()

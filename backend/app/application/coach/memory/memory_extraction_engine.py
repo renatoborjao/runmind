@@ -84,6 +84,16 @@ REGRAS:
   estímulos de base — esses podem ficar como ele disse.
 - Só fatos duráveis. Perguntas, cumprimentos e comentários sobre um treino
   pontual NÃO geram memória.
+- DISCORDÂNCIA COM A PRESCRIÇÃO é exceção: quando ele contesta COMO um tipo de
+  treino é prescrito ou cobrado — o alvo não dá pra executar, a régua não faz
+  sentido pra ele, o formato não funciona (ex.: "tiro de 1 min e quer que eu
+  crave 6:00? o pace do relógio não é em tempo real", "esse longão por pace
+  não rola, prefiro por tempo") — é retorno DURÁVEL sobre como prescrever pra
+  ELE, mesmo vindo de um treino só. Guarde em "preferencia" o que não funciona
+  e o que ele pede no lugar (ex.: "Em tiros curtos (~1 min) não consegue
+  acertar faixa de pace pelo relógio; prefere orientação por esforço e
+  cadência"). Queixa do DIA ("hoje tava pesado", "dormi mal e não rendeu") NÃO
+  é discordância com a prescrição: não guarde aqui.
 - Pedido pra mexer SÓ num treino, num dia ou nesta semana ("passa o de hoje
   pra amanhã", "essa semana quinta não dá", "reorganiza por causa da prova de
   sábado") é AÇÃO do momento, NÃO memória. Dia/rotina só vira memória quando ele

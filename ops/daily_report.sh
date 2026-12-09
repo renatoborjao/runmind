@@ -184,9 +184,23 @@ else
   rm -f "$STATE"
 fi
 
+# ---------------------------------------------------------------------------------------------
+# 4) MENSAGEM ENGOLIDA — conversa do atleta (pergunta/texto longo) que recebeu resposta PRONTA em
+# vez do coach (app/application/monitoring/swallowed_message_audit.py). Telegram do dono só com a
+# contagem; o texto fica aqui na VM (bash ops/relatorio_vm.sh engolidas).
+# ---------------------------------------------------------------------------------------------
+GOOGLE_API_KEY=DISABLED timeout 120 .venv/bin/python -m app.application.monitoring.swallowed_message_audit   2>/dev/null > "$OUT/engolidas_$DAY.txt"
+[ -s "$OUT/engolidas_$DAY.txt" ] && cp "$OUT/engolidas_$DAY.txt" "$OUT/engolidas_latest.txt"
+swallowed=$(GOOGLE_API_KEY=DISABLED timeout 120 .venv/bin/python -m app.application.monitoring.swallowed_message_audit --contagem 2>/dev/null)
+if [ "${swallowed:-0}" -gt 0 ] 2>/dev/null; then
+  notify "⚠️ RunMind — ${swallowed} mensagem(ns) de atleta ontem receberam resposta pronta em vez do coach.
+Ver: bash ops/relatorio_vm.sh engolidas"
+fi
+
 # retenção dos próprios relatórios: 30 dias
 find "$OUT" -name 'planos_20*.md' -mtime +30 -delete
 find "$OUT" -name 'carga_20*.txt' -mtime +30 -delete
 find "$OUT" -name 'armazenamento_20*.txt' -mtime +30 -delete
+find "$OUT" -name 'engolidas_20*.txt' -mtime +30 -delete
 
-echo "$(date -u '+%F %T') relatório diário: planos $(wc -l < "$OUT/planos_$DAY.md") linhas, carga $(wc -l < "$OUT/carga_$DAY.txt") linhas, disco ${pct}%, alertas ${#alerts[@]}"
+echo "$(date -u '+%F %T') relatório diário: planos $(wc -l < "$OUT/planos_$DAY.md") linhas, carga $(wc -l < "$OUT/carga_$DAY.txt") linhas, disco ${pct}%, alertas ${#alerts[@]}, engolidas ${swallowed:-?}"

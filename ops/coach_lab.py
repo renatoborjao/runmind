@@ -217,6 +217,14 @@ async def _chat(profile, runner, messages=CHAT_SCENARIOS):
 
         context = await ConversationContextBuilder.build(profile, message)
 
+        # --context-only é GRÁTIS: o cérebro é IA paga (08/12 o cenário de chat rodou o cérebro
+        # mesmo com a flag — 40 chamadas, ~R$ 13, sem OK do Renato)
+        if CONTEXT_ONLY:
+
+            _s(f"CÉREBRO: \"{message}\" (contexto {len(context)} chars — sem IA)")
+
+            continue
+
         decision = await CoachBrain.decide(
             runner_name=runner.name,
             context_facts=context,
@@ -274,6 +282,14 @@ async def _replan(profile, runner, messages):
     for message in messages:
 
         context = await ConversationContextBuilder.build(profile, message)
+
+        # --context-only é GRÁTIS: o cérebro é IA paga (08/12 o cenário de chat rodou o cérebro
+        # mesmo com a flag — 40 chamadas, ~R$ 13, sem OK do Renato)
+        if CONTEXT_ONLY:
+
+            _s(f"CÉREBRO: \"{message}\" (contexto {len(context)} chars — sem IA)")
+
+            continue
 
         decision = await CoachBrain.decide(
             runner_name=runner.name, context_facts=context, incoming_text=message,

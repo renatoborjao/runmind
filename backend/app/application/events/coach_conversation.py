@@ -52,6 +52,7 @@ from app.application.coach.voice.voice_preference_flow import (
 from app.application.events.assistant_errors import (
     AssistantUnavailable,
 )
+from app.application.coach.conversation.message_shape import is_conversational
 from app.application.garmin.garmin_sync import GarminSync
 from app.application.monitoring.ai_health_monitor import AIHealthMonitor
 from app.application.notifications.notification_service import (
@@ -154,11 +155,30 @@ class CoachConversationEvent:
         # cartão determinístico) — evita re-detectar.
         chat_intent = IntentRouter.detect(incoming_text)
 
+        # Mensagem de CONVERSA (pergunta ou texto longo) não é "sim" a uma oferta:
+        # com o cérebro ligado ela vai direto pra ele, que executa o pedido (relógio
+        # inclusive) E responde o resto. Antes os atalhos de oferta engoliam a
+        # mensagem — "você me manda tiro de 1 min… o pace do relógio não é real
+        # time" virou push pro Garmin sem resposta (Renato 08/12).
+        skip_quick_replies = (
+            get_settings().coach_brain_active_for(profile)
+            and is_conversational(incoming_text)
+        )
+
+        # quem respondeu: "coach" (cérebro ou chat da IA) ou "atalho" (resposta
+        # pronta). Vai no turno salvo — o vigia diário conta mensagem de conversa
+        # que caiu em atalho (ops/swallowed_audit.py)
+        answered_by = "atalho"
+
         # Pedido do APP ("/app", "quero o app", "link do aplicativo"): entrega o
         # magic link de acesso NO PRÓPRIO CHAT — login sem senha, sem depender de
         # e-mail/SMTP. Fast-path ANTES do cérebro: um pedido de acesso sempre
         # devolve o link, não vira conversa. Ver [[project_app_atleta]].
-        if reply_text is None and chat_intent == ChatIntent.APP_LINK:
+        if (
+            reply_text is None
+            and chat_intent == ChatIntent.APP_LINK
+            and not skip_quick_replies
+        ):
 
             try:
 
@@ -194,7 +214,7 @@ class CoachConversationEvent:
 
         # Liga/desliga os áudios do coach ("prefiro sem áudio" / "pode mandar
         # voz"): preferência dinâmica, detector barato por palavra-chave.
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -211,7 +231,7 @@ class CoachConversationEvent:
         # "SIM" pra oferta de mandar a PROVA como treino guiado pro relógio
         # (oferecida pelo companheiro na semana da prova) — empurra o treino de
         # prova protegido, antes dos outros syncs.
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -237,7 +257,7 @@ class CoachConversationEvent:
         # coach montou e ESPERA confirmação — 'sim' grava e oferece o relógio,
         # 'não' descarta e nada fica. ANTES do cérebro, pra a confirmação nunca
         # virar outra coisa. Ver [[project_treino_avulso]].
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -257,7 +277,7 @@ class CoachConversationEvent:
 
         # "SIM" pra oferta de mandar o treino AVULSO pro relógio — empurra só
         # a sessão avulsa (push escopado), antes do sync do plano da semana.
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -277,7 +297,7 @@ class CoachConversationEvent:
 
         # "SIM" pra oferta de mandar os treinos pro Garmin (ou pedido
         # explícito "manda pro relógio") — sincroniza na hora, sem Gemini.
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -300,7 +320,7 @@ class CoachConversationEvent:
         # determinístico ANTES do cérebro: atualiza os dias, regera a semana e
         # arma a oferta de relógio. Só age com oferta pendente. Ver
         # [[project_reconciliacao_coach]].
-        if reply_text is None:
+        if reply_text is None and not skip_quick_replies:
 
             try:
 
@@ -378,6 +398,10 @@ class CoachConversationEvent:
                     incoming_text,
                     conversation_history=history,
                 )
+
+                if reply_text is not None:
+
+                    answered_by = "coach"
 
             except Exception as e:
 
@@ -622,6 +646,8 @@ class CoachConversationEvent:
                     incoming_text=incoming_text,
                 )
 
+                answered_by = "coach"
+
                 # coach respondeu de verdade (via Gemini): saúde OK, zera o
                 # contador de falhas e, se estava alertado, avisa recuperação
                 await AIHealthMonitor.record_success()
@@ -673,6 +699,7 @@ class CoachConversationEvent:
             profile,
             role="assistant",
             text=reply_text,
+            source=answered_by,
         )
 
         # chat pelo app: o retorno vai pra tela; não reenvia pelo canal

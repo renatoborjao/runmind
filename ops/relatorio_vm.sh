@@ -14,13 +14,14 @@ set -euo pipefail
 VM="ubuntu@163.176.28.178"
 KEY="$HOME/.ssh/oracle"
 
-KIND="${1:?uso: relatorio_vm.sh planos|carga|armazenamento [AAAA-MM-DD] | lista | geracao [texto]}"
+KIND="${1:?uso: relatorio_vm.sh planos|carga|armazenamento|engolidas [AAAA-MM-DD] | lista | geracao [texto]}"
 DAY="${2:-latest}"
 
 case "$KIND" in
   planos) FILE="planos_$DAY.md" ;;
   carga) FILE="carga_$DAY.txt" ;;
   armazenamento) FILE="armazenamento_$DAY.txt" ;;
+  engolidas) FILE="engolidas_$DAY.txt" ;;
   lista) ssh -i "$KEY" "$VM" "ls -1 ~/ops/reports | sort"; exit 0 ;;
   geracao)
     # roda a conferência na VM agora (só leitura, ZERO IA): nada é gravado aqui nem lá
@@ -45,7 +46,7 @@ case "$KIND" in
     ssh -i "$KEY" "$VM" "cd ~/runmind/backend && GOOGLE_API_KEY=DISABLED PYTHONIOENCODING=utf-8 .venv/bin/python -m app.application.monitoring.coach_conversation_digest --dias $DIAS $ONLY 2>/dev/null" \
       | grep -v -E '^\[token|AFC|DeprecationWarning' || true
     exit 0 ;;
-  *) echo "tipo inválido: $KIND (use planos, carga, armazenamento, lista, geracao ou conversas)" >&2; exit 1 ;;
+  *) echo "tipo inválido: $KIND (use planos, carga, armazenamento, engolidas, lista, geracao ou conversas)" >&2; exit 1 ;;
 esac
 
 # o nome vem de lista fechada acima; DAY só aceita data ou "latest"
