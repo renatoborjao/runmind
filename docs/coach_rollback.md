@@ -326,3 +326,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM**: `~/deploy_backups/20261208-164327`.
 - **Voltar**: `git revert 7e09482` + `bash ops/deploy_back.sh app/application/coach/writer/ai_analysis_writer.py app/application/coach/planning/workout_menu.py`.
 - **Motivo**: Renato 08/12 ("você me manda tiro de 1 minuto e quer que eu crave em 6? O pace do relógio não é real time") — 6x 1 min de cadência a 5:53-5:54 numa faixa 6:00-6:20 viraram "nenhum ficou na faixa" e ponto de atenção repetido.
+
+## 08/12/2026 — conversa não fica só no atalho; vigia de mensagem engolida; discordância vira memória
+
+- **O que mudou**: (1) pergunta ou texto longo (`coach/conversation/message_shape.is_conversational`: 13+ palavras, ou "?" com 6+) pula os atalhos de oferta em `events/coach_conversation.py` (link do app, áudio, prova/avulso/Garmin pro relógio, dia a mais) e vai pro cérebro, que executa e responde; (2) a resposta salva traz `source` "coach" | "atalho" (`conversation_repository.append_turn`), e o vigia `monitoring/swallowed_message_audit` roda na seção 4 do `~/ops/daily_report.sh` (relatório `engolidas_*.txt`, Telegram do dono só com a contagem); (3) `memory_extraction_engine`: discordância com a prescrição vira "preferencia" durável; (4) `ops/coach_lab.py`: `--context-only` não chama o cérebro (copiado pra `~/ops/`).
+- **Backup na VM**: `~/deploy_backups/20261208-220006`.
+- **Voltar**: `git revert d6dae83` + `bash ops/deploy_back.sh` com os 5 arquivos do commit; `~/ops/daily_report.sh` da versão anterior (`git show d6dae83~1:ops/daily_report.sh`). O campo `source` nos turnos já salvos é ignorado pelo código antigo.
+- **Motivo**: Renato 08/12 ("as 3") — a pergunta sobre os tiros de 1 min virou "mandei pro seu Garmin" sem resposta.
