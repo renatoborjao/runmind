@@ -1,3 +1,5 @@
+from datetime import date
+
 from app.application.coach.intelligence.state_portrait_service import (
     StatePortraitService,
 )
@@ -148,6 +150,7 @@ class WeeklyReviewNotifier:
             sections, shown = await WeeklyReviewNotifier._unified_sections(
                 profile, runner, history, local, message,
                 week_adherence=review.get("adherence"),
+                review=review,
             )
 
             await CoachOutbox.send(
@@ -339,9 +342,37 @@ class WeeklyReviewNotifier:
         return f"{message}\n\n{block}"
 
     @staticmethod
+    def _portrait_context(review: dict | None, today) -> tuple[int | None, float | None]:
+        """O que o retrato condensado precisa saber pra não contradizer o texto do resumo: dias
+        até a prova e a aderência das últimas semanas (None quando não há)."""
+
+        review = review or {}
+
+        days_to_race = None
+
+        raw = (review.get("goal") or {}).get("race_date")
+
+        if raw and (review.get("goal") or {}).get("has_race"):
+
+            try:
+
+                days_to_race = (date.fromisoformat(str(raw)) - today).days
+
+            except ValueError:
+
+                days_to_race = None
+
+        history = review.get("adherence_history")
+
+        recent_rate = getattr(history, "rate", None)
+
+        return days_to_race, recent_rate
+
+    @staticmethod
     async def _unified_sections(
         profile: str, runner, history, local, review_text: str = "",
         week_adherence: dict | None = None,
+        review: dict | None = None,
     ) -> tuple[list[str], dict | None]:
         """As seções que entram no resumo de domingo unificado: o retrato
         condensado e, SÓ se houver novidade (ou 1x/mês), o "rumo à meta".
@@ -367,10 +398,16 @@ class WeeklyReviewNotifier:
 
             drift = TrainingPatterns.drift_for_profile(profile)
 
+            days_to_race, recent_rate = WeeklyReviewNotifier._portrait_context(
+                review, local.date(),
+            )
+
             portrait = StatePortraitWriter.write_compact(
                 reading, evolution,
                 worsening=drift.worsening if drift else None,
                 week_adherence=week_adherence,
+                days_to_race=days_to_race,
+                recent_rate=recent_rate,
             )
 
             if portrait:

@@ -155,3 +155,18 @@ def test_proposta_pendente_vira_linhas_e_aparece_no_bloco():
     assert "replace Friday: intervals · 8 km" in text
 
     assert proposal_lines(None) == []
+
+
+def test_proposal_lines_respect_the_coach_validity():
+    """Auditoria 14/12: uma proposta de 01/11 aparecia "em aberto" em 14/12."""
+
+    proposal = {"kind": "missed", "week_start": "2026-11-30", "operations": [],
+                "created_at": "2026-12-06T10:00:00+00:00"}
+
+    fresh = proposal_lines(proposal, datetime(2026, 12, 6, 20, tzinfo=UTC))
+    late = proposal_lines(proposal, datetime(2026, 12, 8, 10, tzinfo=UTC))
+    gone = proposal_lines(proposal, datetime(2026, 12, 14, 10, tzinfo=UTC))
+
+    assert fresh == ["tipo missed · semana 2026-11-30"]
+    assert "caducou sem resposta" in late[0]
+    assert gone == []

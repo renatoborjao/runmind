@@ -202,8 +202,12 @@ def _cut(text: str) -> str:
     return text[:MAX_ITEM_CHARS].rstrip() + f" […cortado: {len(text)} caracteres no total]"
 
 
-def proposal_lines(proposal) -> list[str]:
-    """A proposta pendente em poucas linhas: tipo, semana e cada mudança (dia → o que entra)."""
+def proposal_lines(proposal, now: datetime | None = None) -> list[str]:
+    """A proposta pendente em poucas linhas: tipo, semana e cada mudança (dia → o que entra).
+
+    Com `now`, respeita a validade que o coach usa (proposal_status): depois de 72 h sem
+    resposta o coach já não a enxerga, e o resumo mostrava "em aberto" uma proposta de 01/11
+    em 14/12 (auditoria 14/12: "propostas velhas nunca fecham")."""
 
     if proposal is None:
 
@@ -211,7 +215,23 @@ def proposal_lines(proposal) -> list[str]:
 
     get = proposal.get if isinstance(proposal, dict) else lambda k: getattr(proposal, k, None)
 
+    state = None
+
+    if now is not None:
+
+        from app.application.coach.conversation import proposal_status
+
+        state = proposal_status.status(proposal, now)
+
+        if state is None:
+
+            return []
+
     lines = [f"tipo {get('kind')} · semana {get('week_start')}"]
+
+    if state == "unanswered":
+
+        lines[0] += " · caducou sem resposta (o coach ainda cita por até 72 h)"
 
     for op in get("operations") or []:
 
@@ -367,7 +387,7 @@ class CoachConversationDigest:
 
         return render(
             first_name(runner.name) or profile, items, plan_lines, tz, days,
-            pending=proposal_lines(proposal),
+            pending=proposal_lines(proposal, now),
         )
 
 

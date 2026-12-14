@@ -403,3 +403,22 @@ def test_sections_go_BEFORE_the_closing_line():
     # sem fecho reconhecível: vai ao final; sem seções: intacto
     assert WeeklyReviewNotifier._place_sections("só isto", ["📷 X"]) == "só isto\n\n📷 X"
     assert WeeklyReviewNotifier._place_sections("só isto", []) == "só isto"
+
+
+def test_portrait_context_reads_race_days_and_recent_adherence():
+
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.application.review.weekly_review_notifier import WeeklyReviewNotifier
+
+    review = {
+        "goal": {"race_date": "2026-12-20", "has_race": True},
+        "adherence_history": SimpleNamespace(rate=0.42),
+    }
+
+    assert WeeklyReviewNotifier._portrait_context(review, date(2026, 12, 13)) == (7, 0.42)
+    assert WeeklyReviewNotifier._portrait_context(None, date(2026, 12, 13)) == (None, None)
+    assert WeeklyReviewNotifier._portrait_context(
+        {"goal": {"race_date": "2026-12-20", "has_race": False}}, date(2026, 12, 13),
+    ) == (None, None)

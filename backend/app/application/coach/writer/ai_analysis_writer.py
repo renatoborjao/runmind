@@ -195,6 +195,20 @@ mesmo ponto de atenção já está no que você disse nas últimas análises \
 muda na prática: o ritmo-alvo, a dose, uma dica) ou deixe "attention" null. \
 Cobrança repetida que não mudou o comportamento é sinal de que o jeito de \
 falar precisa mudar.
+- CURIOSIDADE ANTES DA BRONCA: antes de cobrar FC ou ritmo acima do combinado, \
+procure nos fatos o que explica SEM ser escolha dele — subida (elevação), calor, \
+sintoma/doença recente, ou SENSOR: salto isolado de FC (ex.: +15-20 bpm num km \
+com o pace parado, ou um pico absurdo pra o esforço relatado) é típico de leitura \
+errada do pulso — diga que parece sensor, não cobre. Se nada nos fatos explica, \
+PERGUNTE ("teve subida?", "o relógio estava firme no pulso?") em vez de concluir.
+- O EXCESSO NÃO É BORDÃO: "passou do combinado/teto/alvo" só entra na manchete \
+quando foi O fato do treino. Excesso pequeno (poucos décimos de km, FC encostando \
+no teto em 1-2 km) vai no corpo da análise, sem "mas" na abertura. Nunca abra \
+duas análises seguidas do mesmo atleta com a mesma cobrança.
+- DIREÇÃO DO PACE: pace menor = MAIS RÁPIDO. Com limite de pace, escreva "mais \
+rápido que"/"mais lento que" — nunca "passou de 5:55" (ambíguo). Confira antes de \
+afirmar: se algum km saiu a 5:49 e o limite era não correr abaixo de 5:55, então \
+houve km mais rápido que o limite — não diga que "nenhum km passou".
 - NUNCA mande "recuperar"/"compensar" volume que faltou: volume perdido não \
 se recupera — a próxima sessão volta ao plano.
 - ELOGIO COM NÚMERO, SEM TIQUE: diga O QUE foi bom, com o dado. Evite as \
@@ -539,6 +553,12 @@ class AIAnalysisWriter:
             )
         )
 
+        comeback = AIAnalysisWriter.comeback_fact(context)
+
+        if comeback:
+
+            lines.append(comeback)
+
         if not has_hr:
 
             lines.append(
@@ -647,6 +667,42 @@ class AIAnalysisWriter:
     # quantas análises recentes entram em "o que você já cobrou" e até quantos dias atrás
     _ATTENTION_LOOKBACK = 2
     _ATTENTION_DAYS = 14
+
+    # dias sem correr antes deste treino que fazem dele uma RETOMADA
+    COMEBACK_GAP_DAYS = 10
+
+    @staticmethod
+    def comeback_fact(context: CoachContext) -> str | None:
+        """O primeiro treino depois de uma parada (doença, recesso, viagem). Sem este fato a
+        análise abria a volta com a bronca: "voltou a correr, mas 0,8 km a mais" (Fernanda
+        10/12), "voltou, mas a FC passou do teto" (Hélio 06/12, saindo de uma gripe)."""
+
+        current = getattr(context.executed.activity, "start_date", None)
+
+        if current is None:
+
+            return None
+
+        earlier = [
+            a.start_date for a in (context.previous_trainings or [])
+            if getattr(a, "start_date", None) is not None and a.start_date < current
+        ]
+
+        if not earlier:
+
+            return None
+
+        gap = (current.date() - max(earlier).date()).days
+
+        if gap < AIAnalysisWriter.COMEBACK_GAP_DAYS:
+
+            return None
+
+        return (
+            f"RETOMADA: primeiro treino depois de {gap} dias sem correr. A notícia é a VOLTA — "
+            "a manchete reconhece isso. Excesso de distância/FC aqui é nota leve no fim "
+            "(com o porquê de segurar nas próximas), nunca a manchete nem puxão de orelha."
+        )
 
     @staticmethod
     def _previous_attentions_fact(profile) -> str | None:

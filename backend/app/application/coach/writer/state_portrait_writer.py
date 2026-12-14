@@ -128,12 +128,87 @@ class StatePortraitWriter:
             "treinos — o que vai fazer diferença agora é a constância, não puxar mais."
         )
 
+    # a reta final da prova: daqui pra dentro o retrato não fala em progredir
+    _TAPER_DAYS = 14
+
+    # aderência das últimas semanas abaixo disto = "empurrão" ainda não é o passo
+    _LOW_RECENT_RATE = 0.75
+
+    @staticmethod
+    def _talks_progress(state: str) -> bool:
+
+        return any(key in state for key in ("progredir", "empurrão"))
+
+    @staticmethod
+    def with_context(
+        state: str,
+        *,
+        days_to_race: int | None = None,
+        recent_rate: float | None = None,
+        limiter: str | None = None,
+    ) -> str:
+        """A síntese corpo × forma é uma matriz fixa que não sabe da prova, da constância das
+        últimas semanas nem do sono — e o texto do resumo (IA) sabe. Dizia "a janela ideal pra
+        progredir" a 7 dias da prova com FC de repouso alta e sono curto, enquanto o texto
+        pedia poupar (Leonardo 13/12); e "pronto pra um empurrão" pra quem fez 5 de 12 treinos
+        nas últimas 4 semanas (Fernanda 13/12). Só troca a frase de PROGREDIR."""
+
+        if not StatePortraitWriter._talks_progress(state):
+
+            return state
+
+        if days_to_race is not None and 0 <= days_to_race <= StatePortraitWriter._TAPER_DAYS:
+
+            return (
+                "Reta final da prova: a forma já está construída — o que conta agora é "
+                "chegar descansado e afiado, não ganhar mais."
+            )
+
+        if recent_rate is not None and recent_rate < StatePortraitWriter._LOW_RECENT_RATE:
+
+            return (
+                "Corpo e forma dão espaço, mas as últimas semanas tiveram treinos ficando "
+                "pra trás — antes de puxar mais, o passo é repetir semanas inteiras."
+            )
+
+        label = _LIMITER_SHORT.get(limiter or "")
+
+        if label:
+
+            return (
+                f"Corpo e forma dão espaço, mas o {label} está pedindo atenção — "
+                "recuperar bem vem antes de puxar mais."
+            )
+
+        return state
+
+    @staticmethod
+    def _body_oneliner(reading: BodyReading) -> str:
+        """"descansado, com espaço pra puxar · atenção ao sono" se contradizia na mesma
+        linha: com um limitador, a carga está leve, mas puxar não é o recado."""
+
+        limiter = _LIMITER_SHORT.get(reading.limiter or "")
+
+        if limiter and reading.body_state == BODY_FRESH:
+
+            return f"carga leve, mas atenção ao {limiter}"
+
+        oneliner = _BODY_ONELINER.get(reading.body_state, "seguimos acompanhando")
+
+        if limiter:
+
+            oneliner += f" · atenção ao {limiter}"
+
+        return oneliner
+
     @staticmethod
     def write_compact(
         reading: BodyReading,
         evolution: FitnessEvolution,
         worsening: bool | None = None,
         week_adherence: dict | None = None,
+        days_to_race: int | None = None,
+        recent_rate: float | None = None,
     ) -> str | None:
         """O retrato CONDENSADO pra dentro do resumo de domingo: a síntese + uma
         linha do corpo (com o aviso do limitador, ex.: sono) + a forma. Sem o
@@ -155,21 +230,18 @@ class StatePortraitWriter:
 
         state = StatePortraitWriter.with_week_reality(state, week_adherence)
 
+        state = StatePortraitWriter.with_context(
+            state,
+            days_to_race=days_to_race,
+            recent_rate=recent_rate,
+            limiter=reading.limiter if corpo_has else None,
+        )
+
         lines = ["📷 Como você está", state]
 
         if corpo_has:
 
-            oneliner = _BODY_ONELINER.get(
-                reading.body_state, "seguimos acompanhando"
-            )
-
-            limiter = _LIMITER_SHORT.get(reading.limiter or "")
-
-            if limiter:
-
-                oneliner += f" · atenção ao {limiter}"
-
-            lines.append(f"💪 Corpo: {oneliner}")
+            lines.append(f"💪 Corpo: {StatePortraitWriter._body_oneliner(reading)}")
 
         forma = StatePortraitWriter._forma_section(evolution)
 
@@ -190,17 +262,7 @@ class StatePortraitWriter:
 
             return None
 
-        oneliner = _BODY_ONELINER.get(
-            reading.body_state, "seguimos acompanhando"
-        )
-
-        limiter = _LIMITER_SHORT.get(reading.limiter or "")
-
-        if limiter:
-
-            oneliner += f" · atenção ao {limiter}"
-
-        out = [f"💪 Corpo: {oneliner}"]
+        out = [f"💪 Corpo: {StatePortraitWriter._body_oneliner(reading)}"]
 
         panel = HealthSnapshotFormatter.panel(reading.recovery)
 

@@ -130,3 +130,20 @@ def test_expired_proposal_is_ignored_but_kept_for_the_other_voices():
     assert reply is None
     repo.clear.assert_not_called()
     applier.apply.assert_not_called()
+
+
+def test_proposal_past_the_voices_window_is_cleared():
+    """Depois de 72 h ninguém mais lê a proposta — apaga em vez de ficar no disco pra sempre
+    (auditoria 14/12: proposta de 01/11 ainda "em aberto" em 14/12)."""
+
+    old = now_local() - timedelta(hours=100)
+
+    repo, applier, c1, c2 = _patched(_proposal(created=old))
+
+    with c1, c2:
+
+        reply = ProposalFlow.resolve("renato", "sim")
+
+    assert reply is None
+    repo.clear.assert_called_once_with("renato")
+    applier.apply.assert_not_called()

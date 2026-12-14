@@ -226,7 +226,7 @@ def test_the_nutrition_and_the_old_structure_are_still_there():
 
 @pytest.mark.parametrize(
     "feels,expected",
-    [(10, 0.0), (16, 0.0), (17, 1.0), (20, 1.0), (22, 2.5), (26, 4.5), (30, 7.0), (35, 9.0),
+    [(10, 0.0), (16, 0.0), (17, 0.5), (20, 0.5), (22, 1.5), (26, 2.5), (30, 4.0), (35, 6.0),
      (None, 0.0)],
 )
 def test_the_heat_table(feels, expected):
@@ -235,7 +235,7 @@ def test_the_heat_table(feels, expected):
 
 
 HEAT = {"temp": 25.6, "feels": 27.4, "humidity": 70, "hour": 7, "where": "São Paulo/SP",
-        "penalty_pct": 4.5}
+        "penalty_pct": 2.5}
 
 
 def test_the_card_adjusts_the_paces_to_the_forecast_heat():
@@ -243,9 +243,11 @@ def test_the_card_adjusts_the_paces_to_the_forecast_heat():
     msg = _message(heat=HEAT)
 
     assert "🌡️ Previsão pro dia (São Paulo/SP, largada às 7h): ~26°C, sensação 27°C." in msg
-    assert "O calor costuma custar ~4.5% do ritmo" in msg
-    # A 5:30 × 1,045 = 5:45 · B 5:38 × 1,045 = 5:53 · C 5:59 × 1,045 = 6:15
-    assert "use A 5:45 · B 5:53 · C 6:15 /km e hidrate mais cedo" in msg
+    assert "No mesmo esforço, o calor costuma custar ~2.5% do ritmo" in msg
+    # A 5:30 × 1,025 = 5:38 · B 5:38 × 1,025 = 5:46 · C 5:59 × 1,025 = 6:08
+    assert "o relógio tende a marcar A 5:38 · B 5:46 · C 6:08 /km" in msg
+    assert "confira a previsão na véspera" in msg
+    assert "use A" not in msg   # o calor lê o esforço, não troca a meta
     assert "Calor forte" not in msg
 
 
@@ -297,7 +299,10 @@ def test_the_reminder_mentions_the_heat_cost_in_seconds_per_km():
 
     line = RaceStrategyEngine.reminder(_goal(target="01:27:00"), None, MAURICIO_PRED, HEAT)
 
-    assert "🌡️ Calor previsto (~26°C): o ritmo costuma pedir ~+16 s/km." in line
+    assert (
+        "🌡️ Previsão de ~26°C (sensação 27°C) na largada: no mesmo esforço, "
+        "o ritmo tende a cair ~9 s/km"
+    ) in line
 
 
 def test_the_reminder_without_a_way_to_estimate_is_none():
@@ -460,7 +465,7 @@ def test_race_heat_uses_the_race_city_then_falls_back_to_where_the_athlete_runs(
         heat = asyncio.run(RaceHeat.for_race(_runner(), goal, None, 82))
 
     assert heat["where"] == "São Paulo/SP" and heat["hour"] == 7
-    assert heat["penalty_pct"] == 4.5
+    assert heat["penalty_pct"] == 2.5   # sensação 27 °C
     # 82 min de prova → janela de 2 h
     assert fc.await_args.kwargs == {"start_hour": 7, "hours": 2}
 

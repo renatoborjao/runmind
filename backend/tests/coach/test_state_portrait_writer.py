@@ -117,3 +117,57 @@ def test_limiter_shows_in_body_line():
     )
 
     assert "atenção ao sono" in msg
+
+
+# ---- o retrato condensado não contradiz o texto do resumo (auditoria 14/12) --------------------
+
+from app.domain.entities.body_reading import BODY_FRESH  # noqa: E402
+from app.domain.entities.fitness_evolution import EVO_STABLE  # noqa: E402
+
+
+def test_compact_in_race_week_does_not_talk_about_progressing():
+    """Leonardo 13/12: 7 dias da prova, o texto pedia poupar e o quadro dizia "janela ideal
+    pra progredir"."""
+
+    out = StatePortraitWriter.write_compact(_reading(), _evo(), days_to_race=7)
+
+    assert "progredir" not in out
+    assert "Reta final da prova" in out
+
+
+def test_compact_with_low_recent_adherence_does_not_promise_a_push():
+    """Fernanda 13/12: 2 de 3 na semana (passa da trava da semana), mas 5 de 12 nas últimas 4
+    — "pronto pra um empurrão" contradizia o "reconstruir com calma" do texto."""
+
+    out = StatePortraitWriter.write_compact(
+        _reading(), _evo(EVO_STABLE), week_adherence={"planned": 3, "done": 2},
+        recent_rate=5 / 12,
+    )
+
+    assert "empurrão" not in out
+    assert "repetir semanas inteiras" in out
+
+
+def test_compact_with_a_limiter_puts_recovery_before_pushing():
+
+    out = StatePortraitWriter.write_compact(_reading(limiter="sono"), _evo())
+
+    assert "progredir" not in out
+    assert "o sono está pedindo atenção" in out
+
+
+def test_fresh_body_with_a_limiter_does_not_say_room_to_push():
+
+    out = StatePortraitWriter.write_compact(_reading(BODY_FRESH, limiter="sono"), _evo())
+
+    assert "💪 Corpo: carga leve, mas atenção ao sono" in out
+    assert "espaço pra puxar" not in out
+
+
+def test_compact_without_context_keeps_the_progress_line():
+
+    out = StatePortraitWriter.write_compact(
+        _reading(), _evo(), days_to_race=60, recent_rate=1.0,
+    )
+
+    assert "a janela ideal pra progredir" in out

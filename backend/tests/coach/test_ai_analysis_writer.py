@@ -494,3 +494,41 @@ def test_block_fact_flags_easy_block_above_aerobic_ceiling():
 
     # sem teto (sessão de ritmo): não julga FC do bloco
     assert "teto" not in AIAnalysisWriter._block_comparison_fact(comparison, None)
+
+
+# ---- retomada: a volta é a notícia (auditoria 14/12) -------------------------------------------
+
+
+def _comeback_context(current, previous):
+
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        executed=SimpleNamespace(activity=SimpleNamespace(start_date=current)),
+        previous_trainings=[SimpleNamespace(start_date=d) for d in previous],
+    )
+
+
+def test_comeback_fact_after_a_long_gap():
+
+    from datetime import datetime
+
+    from app.application.coach.writer.ai_analysis_writer import AIAnalysisWriter
+
+    fact = AIAnalysisWriter.comeback_fact(_comeback_context(
+        datetime(2026, 12, 10, 7), [datetime(2026, 11, 22, 7), datetime(2026, 11, 15, 7)],
+    ))
+
+    assert fact.startswith("RETOMADA: primeiro treino depois de 18 dias sem correr")
+
+
+def test_no_comeback_fact_in_a_normal_week_or_without_history():
+
+    from datetime import datetime
+
+    from app.application.coach.writer.ai_analysis_writer import AIAnalysisWriter
+
+    assert AIAnalysisWriter.comeback_fact(_comeback_context(
+        datetime(2026, 12, 10, 7), [datetime(2026, 12, 8, 7)],
+    )) is None
+    assert AIAnalysisWriter.comeback_fact(_comeback_context(datetime(2026, 12, 10, 7), [])) is None

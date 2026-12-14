@@ -454,9 +454,12 @@ class RaceStrategyEngine:
             for s in scenarios.items
         )
 
+        # o calor muda o que o RELÓGIO marca no mesmo esforço, não a meta: dizer "use A 6:16"
+        # parecia trocar a meta por outra (auditoria 14/12) — aqui é leitura do esforço
         line = (
-            f"{head}, sensação {feels}°C. O calor costuma custar ~{pct:g}% do ritmo — "
-            f"no dia, use {paces} /km e hidrate mais cedo."
+            f"{head}, sensação {feels}°C. No mesmo esforço, o calor costuma custar ~{pct:g}% "
+            f"do ritmo — o relógio tende a marcar {paces} /km. Corra pelo esforço no começo, "
+            "hidrate mais cedo e confira a previsão na véspera."
         )
 
         if pct >= STRONG_HEAT_PCT:
@@ -642,9 +645,11 @@ class RaceStrategyEngine:
 
             seconds = round(plan.avg_pace_min * pct / 100 * 60)
 
+            # a conta usa a SENSAÇÃO; mostrar só a temperatura deixava o número sem explicação
             line += (
-                f" 🌡️ Calor previsto (~{round(heat['temp'])}°C): "
-                f"o ritmo costuma pedir ~+{seconds} s/km."
+                f" 🌡️ Previsão de ~{round(heat['temp'])}°C (sensação "
+                f"{round(heat['feels'])}°C) na largada: no mesmo esforço, o ritmo tende a "
+                f"cair ~{seconds} s/km — confira a previsão na véspera."
             )
 
         return line

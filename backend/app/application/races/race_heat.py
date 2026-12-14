@@ -20,13 +20,15 @@ from app.core.clock import today_local
 # a previsão só é confiável (e publicada) a esta distância da prova
 HORIZON_DAYS = 14
 
-# sensação térmica média (°C) até o limite -> custo no ritmo (%)
-_TIERS = ((16, 0.0), (20, 1.0), (24, 2.5), (28, 4.5), (32, 7.0))
+# sensação térmica média (°C) até o limite -> custo no ritmo (%). Calibrada pra provas de
+# ~1-2 h (10 km a meia): a tabela antiga (4,5% a 24-28 °C) dava +16 s/km num 10 km às 7h com
+# 23 °C/sensação 26 °C — mais que o dobro do que a literatura aponta nessa faixa (auditoria 14/12).
+_TIERS = ((16, 0.0), (20, 0.5), (24, 1.5), (28, 2.5), (32, 4.0))
 
-_BEYOND_PCT = 9.0
+_BEYOND_PCT = 6.0
 
 # a partir daqui o aviso deixa de ser de ajuste e vira de segurança
-STRONG_HEAT_PCT = 7.0
+STRONG_HEAT_PCT = 4.0
 
 _DEFAULT_START_HOUR = 7
 

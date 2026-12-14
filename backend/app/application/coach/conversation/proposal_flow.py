@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+from app.application.coach.conversation import proposal_status
 from app.application.coach.conversation.plan_change_applier import (
     PlanChangeApplier,
 )
@@ -45,9 +46,13 @@ class ProposalFlow:
 
         if ProposalFlow._expired(proposal):
 
-            # caducou: não vale mais o "sim", mas NÃO apaga — as outras vozes ainda precisam
-            # saber que você sugeriu mudar e ele não respondeu (proposal_status, 72 h). Uma
-            # proposta nova a substitui.
+            # caducou: não vale mais o "sim", mas NÃO apaga enquanto as outras vozes ainda
+            # precisam saber que você sugeriu mudar e ele não respondeu (proposal_status, 72 h).
+            # Passado isso ninguém mais a lê — apaga, senão ficava no disco pra sempre.
+            if proposal_status.status(proposal, now_local()) is None:
+
+                repo.clear(profile)
+
             return None
 
         reply = ProposalReplyDetector.detect(incoming_text)
