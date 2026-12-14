@@ -340,3 +340,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM**: `~/deploy_backups/20261214-112150`.
 - **Voltar**: `git revert bb79c3c` + `bash ops/deploy_back.sh` com os 7 arquivos do commit.
 - **Motivo**: Renato 14/12 ("faça todas") — auditoria: propostas de 26/10, 30/11 e 07/12 "em aberto"; quadro dizia "progredir" a 7 dias da prova do Leonardo e "empurrão" pra Fernanda; "passou do combinado" na volta de Fernanda e Hélio; "+16 s/km" a 23 °C às 7h.
+
+## 14/12/2026 — IA volta pro Gemini
+
+- **O que mudou**: `.env` da VM `AI_PROVIDER=claude` → `AI_PROVIDER=gemini` + restart. Código igual; o adaptador do Claude fica desligado.
+- **Backup na VM**: `~/runmind/backend/.env.bak-volta-gemini-202612141*`.
+- **Voltar**: `AI_PROVIDER=claude` no `.env` e `sudo systemctl restart runmind.service`.
+- **Motivo**: Renato 14/12 ("voltar nossa api para o gemini... o downgrade do plano acontece agora dia 17").
