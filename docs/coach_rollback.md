@@ -333,3 +333,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM**: `~/deploy_backups/20261208-220006`.
 - **Voltar**: `git revert d6dae83` + `bash ops/deploy_back.sh` com os 5 arquivos do commit; `~/ops/daily_report.sh` da versão anterior (`git show d6dae83~1:ops/daily_report.sh`). O campo `source` nos turnos já salvos é ignorado pelo código antigo.
 - **Motivo**: Renato 08/12 ("as 3") — a pergunta sobre os tiros de 1 min virou "mandei pro seu Garmin" sem resposta.
+
+## 14/12/2026 — os 4 pontos da auditoria: calor da prova, quadro × texto, tom da análise, propostas velhas
+
+- **O que mudou**: (1) `races/race_heat.py`: tabela de calor mais moderada (sensação 24-28 °C = 2,5%, antes 4,5%; forte a partir de 4%) e `coach/planning/race_strategy_engine.py` mostra a sensação usada na conta e diz o que o relógio tende a marcar no mesmo esforço, em vez de "use A 6:16"; (2) `coach/writer/state_portrait_writer.py` + `review/weekly_review_notifier.py`: o quadro "Como você está" do resumo de domingo troca a frase de progredir na reta final da prova (≤14 dias), com aderência das últimas semanas abaixo de 75% ou com limitador (sono/FC de repouso/stress); "descansado, com espaço pra puxar · atenção ao X" virou "carga leve, mas atenção ao X"; (3) `coach/writer/ai_analysis_writer.py`: fato RETOMADA (10+ dias sem correr) e regras de curiosidade antes da bronca (sensor, subida, calor, sintoma), excesso pequeno fora da manchete, direção do pace; (4) `monitoring/coach_conversation_digest.py` respeita a validade da proposta (72 h) e `coach/conversation/proposal_flow.py` apaga a proposta vencida quando o atleta volta a falar.
+- **Backup na VM**: `~/deploy_backups/20261214-112150`.
+- **Voltar**: `git revert bb79c3c` + `bash ops/deploy_back.sh` com os 7 arquivos do commit.
+- **Motivo**: Renato 14/12 ("faça todas") — auditoria: propostas de 26/10, 30/11 e 07/12 "em aberto"; quadro dizia "progredir" a 7 dias da prova do Leonardo e "empurrão" pra Fernanda; "passou do combinado" na volta de Fernanda e Hélio; "+16 s/km" a 23 °C às 7h.
