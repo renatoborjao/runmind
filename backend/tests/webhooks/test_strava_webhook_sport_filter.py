@@ -95,6 +95,9 @@ def _post_delete(
 
         mock_resolver.resolve.return_value = "renato"
 
+        # atleta ativo (não em pausa)
+        mock_profile_cls.return_value.load.return_value.paused_since = None
+
         mock_guard = mock_guard_cls.return_value
         mock_guard.is_marked.return_value = feedback_was_sent
 

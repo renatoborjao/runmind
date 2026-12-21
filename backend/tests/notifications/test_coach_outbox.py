@@ -110,3 +110,32 @@ def test_send_still_reaches_app_when_telegram_fails():
 
         app_inbox.deliver.assert_awaited_once()
         repo_cls.return_value.append.assert_called_once()
+
+
+def test_paused_athlete_gets_no_automatic_message():
+    """Pausa pedida pelo atleta: nada automático sai — nem Telegram, nem app,
+    nem áudio, nem registro (Mauricio, 21/12)."""
+
+    runner = make_runner(id="mauricio")
+    runner.paused_since = "2026-11-25"
+
+    with (
+        patch(f"{MODULE}.NotificationService") as notif,
+        patch(f"{MODULE}.CoachOutboxRepository") as repo_cls,
+        patch(f"{MODULE}.AppInbox") as app_inbox,
+        patch(f"{MODULE}.CoachVoice") as voice,
+    ):
+
+        notif.send = AsyncMock()
+        app_inbox.deliver = AsyncMock()
+        voice.voice_only = AsyncMock()
+
+        asyncio.run(CoachOutbox.send(
+            runner, "análise do treino", voice=True, profile="mauricio",
+            kind="feedback",
+        ))
+
+        notif.send.assert_not_awaited()
+        app_inbox.deliver.assert_not_awaited()
+        voice.voice_only.assert_not_awaited()
+        repo_cls.return_value.append.assert_not_called()

@@ -299,6 +299,10 @@ async def _send_deletion_retraction(
 
         runner = RunnerProfileRepository().load(profile)
 
+        if getattr(runner, "paused_since", None):
+
+            return
+
         await NotificationService.send(
             runner,
             (

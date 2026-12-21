@@ -48,6 +48,16 @@ class CoachOutbox:
             address_by_first_name,
         )
 
+        # PAUSA pedida pelo atleta = silêncio total do automático (análise,
+        # bom dia, resumo, recorde, aviso). Só a resposta ao que ELE escreve
+        # sai — é por ali que ele pede pra voltar. Mauricio, 21/12: em pausa
+        # desde 25/11 e recebendo análise de todo treino.
+        if getattr(runner, "paused_since", None):
+
+            print(f"[pausa] {kind or 'mensagem automática'} não enviada p/ '{profile or runner.id}'")
+
+            return
+
         message = address_by_first_name(getattr(runner, "name", None), message)
 
         governed = bool(kind) and profile is not None and (

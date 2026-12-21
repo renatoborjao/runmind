@@ -60,6 +60,11 @@ class DailyTrainingNotifier:
 
         runner, message = result
 
+        # em pausa: nada automático sai (ver CoachOutbox)
+        if getattr(runner, "paused_since", None):
+
+            return
+
         await NotificationService.send(
             runner,
             message,
