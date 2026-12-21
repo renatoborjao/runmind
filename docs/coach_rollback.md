@@ -354,3 +354,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Backup na VM**: `~/deploy_backups/20261221-144610`.
 - **Voltar**: `git revert abb664a` + `bash ops/deploy_back.sh --since abb664a~1`; ou copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service`.
 - **Motivo**: Renato 21/12 ("precisamos ajustar os pontos sinalizados na auditoria... não podemos ter erro").
+
+## 21/12/2026 — pausa = silêncio total do automático
+
+- **O que mudou**: `notifications/coach_outbox.py`: atleta com `paused_since` não recebe nenhuma mensagem automática (análise, resumo, bom dia, recorde, aviso — Telegram, app, áudio) e nada é registrado no outbox; `planner/daily_training_notifier.py` e a retratação de análise apagada (`presentation/api/v1/webhooks.py`) também param. A resposta ao que o atleta escreve continua.
+- **Backup na VM**: `~/deploy_backups/20261221-150211`.
+- **Voltar**: `git revert 89f0daa` + `bash ops/deploy_back.sh --since 89f0daa~1`; ou copiar os arquivos do stamp de volta pra `~/runmind/backend/` e `sudo systemctl restart runmind.service`.
+- **Motivo**: Renato 21/12 ("como o mauricio esta em pausa ele n deve receber nenhuma mensagem, nem de analise nem nada").
