@@ -17,6 +17,7 @@ from app.domain.entities.fitness_evolution import (
     EVO_DECLINING,
     EVO_IMPROVING,
     EVO_MIXED,
+    EVO_STABLE,
     FitnessEvolution,
 )
 from app.domain.entities.signal_trend import (
@@ -98,7 +99,12 @@ class FitnessEvolutionWriter:
 
             verdict = "➡️ Forma estável"
 
-        mixed = " (sinais mistos)" if evo.confidence == EVO_MIXED else ""
+        mixed = (
+            " (sinais mistos)"
+            if evo.confidence == EVO_MIXED
+            or FitnessEvolutionWriter.hr_up_at_same_pace(evo)
+            else ""
+        )
 
         tangible = (
             FitnessEvolutionWriter._ef_tangible(evo.ef)
@@ -108,6 +114,22 @@ class FitnessEvolutionWriter:
 
         return f"{verdict}{mixed}" + (
             f" — economia aeróbica: {tangible}" if tangible else ""
+        )
+
+    @staticmethod
+    def hr_up_at_same_pace(evo: FitnessEvolution) -> bool:
+        """Veredito ESTÁVEL com a FC 5+ bpm mais alta no mesmo pace: "estável"
+        seco contradiz o próprio número embaixo (Fernanda, Hélio: FC 7-12 bpm
+        acima — auditoria 21/12)."""
+
+        ef = evo.ef
+
+        return bool(
+            evo.direction == EVO_STABLE
+            and ef is not None
+            and ef.ref_pace
+            and ef.hr_drop_bpm is not None
+            and ef.hr_drop_bpm <= -5
         )
 
     @staticmethod

@@ -110,6 +110,15 @@ class TrainingCompletedEvent:
             # conta certa sem exigir resposta; ele corrige se tiver trocado.
             message += TrainingCompletedEvent._shoe_note(shoe_outcome)
 
+            # domingo depois do resumo das 19h: a semana corrigida com este treino
+            from app.application.review.weekly_review_notifier import (
+                WeeklyReviewNotifier,
+            )
+
+            message += await WeeklyReviewNotifier.late_run_line(
+                profile, runner, result["activity"],
+            )
+
             # CoachOutbox: envia E registra no outbox (pra o coach lembrar da
             # análise quando o atleta comentar depois no chat). ESSENCIAL: ele
             # acabou de correr — sempre sai (isenta do teto do governador).

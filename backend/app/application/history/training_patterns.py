@@ -178,19 +178,13 @@ class TrainingPatterns:
 
         if past:
 
-            done = sum(1 for s in past if s[3] is not None)
+            adherence = TrainingPatterns._adherence_line(
+                plans, activities, today, weeks,
+            )
 
-            missed = [s for s in past if s[3] is None and s[0] < today]
+            if adherence:
 
-            text = f"- Aderência: fez {done} de {len(past)} sessões do plano"
-
-            if missed:
-
-                fams = ", ".join(sorted({s[2] for s in missed}))
-
-                text += f" (furou {len(missed)}: {fams})"
-
-            lines.append(text + ".")
+                lines.append(adherence)
 
             lines += TrainingPatterns._intent_lines(past, ceiling)
 
@@ -213,6 +207,80 @@ class TrainingPatterns:
             "o dado; é a base pra elogiar ou cobrar com fundamento, nunca por "
             "um dia isolado):\n" + "\n".join(lines)
         )
+
+    @staticmethod
+    def _adherence_line(
+        plans: list[TrainingPlan],
+        activities: list[Activity],
+        today: date,
+        weeks: int,
+    ) -> str:
+        """Aderência em SEMANAS FECHADAS (as `weeks` anteriores a esta) + a
+        semana corrente "até agora", separadas. A janela móvel misturava a
+        semana em curso e o número mudava todo dia (Fernanda: "4 de 12",
+        "4 de 13", "3 de 12" em 3 mensagens — auditoria 21/12)."""
+
+        monday = today - timedelta(days=today.weekday())
+
+        first = monday - timedelta(weeks=weeks)
+
+        pool = TrainingPatterns._sessions(
+            plans, activities, today, weeks + 1,
+        )
+
+        closed = [s for s in pool if first <= s[0] < monday]
+
+        current = [
+            s for s in pool
+            if s[0] >= monday and (s[0] < today or s[3] is not None)
+        ]
+
+        def count(items):
+
+            done = sum(1 for s in items if s[3] is not None)
+
+            missed = [s for s in items if s[3] is None and s[0] < today]
+
+            return done, len(items), missed
+
+        def furou(missed):
+
+            if not missed:
+
+                return ""
+
+            fams = ", ".join(sorted({s[2] for s in missed}))
+
+            return f" (furou {len(missed)}: {fams})"
+
+        parts = []
+
+        if closed:
+
+            done, total, missed = count(closed)
+
+            parts.append(
+                f"fez {done} de {total} sessões do plano nas {weeks} semanas "
+                f"fechadas{furou(missed)}"
+            )
+
+        if current:
+
+            done, total, missed = count(current)
+
+            label = (
+                f"fez {done} de {total} sessões do plano nesta semana até agora"
+                if not parts
+                else f"nesta semana, {done} de {total} até agora"
+            )
+
+            parts.append(label + furou(missed))
+
+        if not parts:
+
+            return ""
+
+        return "- Aderência: " + "; ".join(parts) + "."
 
     @staticmethod
     def for_profile(profile: str, drift: RecoveryDrift | None = None) -> str:

@@ -540,6 +540,16 @@ class ConversationContextBuilder:
 
             pace = f" — pace {session.target_pace_min}-{session.target_pace_max} min/km"
 
+            # km/h da ESTEIRA já calculado: a IA errava a conta (Renato 21/12:
+            # "6:25-6:50 = 9,2-9,3 km/h"; o certo é 8,8-9,3)
+            speeds = [
+                _kmh(p) for p in (session.target_pace_max, session.target_pace_min)
+            ]
+
+            if all(speeds):
+
+                pace += f" (na esteira: {speeds[0]}-{speeds[1]} km/h)"
+
         adjustment = ""
 
         if session.adjusted and session.adjustment_reason:
@@ -567,3 +577,19 @@ class ConversationContextBuilder:
             f"({size}) — "
             f"{session.objective}{pace}{adjustment}"
         )
+
+
+def _kmh(pace) -> str | None:
+    """"6:25" (min/km) → "9,4" (km/h, 1 casa). None se não lê."""
+
+    try:
+
+        minutes, seconds = str(pace).strip().split(":")
+
+        total = int(minutes) + int(seconds) / 60
+
+        return f"{60 / total:.1f}".replace(".", ",") if total > 0 else None
+
+    except (ValueError, AttributeError):
+
+        return None

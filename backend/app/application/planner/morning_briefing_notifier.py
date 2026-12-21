@@ -199,6 +199,16 @@ class MorningBriefingNotifier:
         # reprocessar a cada tick.
         DispatchGuard.mark("briefing", profile, period)
 
+        # ele JÁ CORREU hoje antes do 'bom dia' sair (treino cedo, prova): a
+        # análise do treino já falou com ele — "hoje é dia de treino" depois
+        # disso é bater cabeça (Leonardo 21/12: prova às 7h, debrief, e às
+        # 07:37 o roteiro da prova como se fosse antes).
+        if await asyncio.to_thread(
+            MorningBriefingNotifier._ran_today, profile, local.date()
+        ):
+
+            return
+
         # saiu sem o sono de quem tem relógio: o corpo fica devendo (complemento)
         if has_garmin and not data_ready:
 
@@ -394,8 +404,13 @@ class MorningBriefingNotifier:
 
         try:
 
+            from app.application.history.training_patterns import (
+                TrainingPatterns,
+            )
+
             return any(
-                is_run_sport(a.sport) and a.start_date.date() == day
+                is_run_sport(a.sport)
+                and TrainingPatterns._local_day(a.start_date) == day
                 for a in ActivityArchiveRepository().load_activities(profile)
             )
 

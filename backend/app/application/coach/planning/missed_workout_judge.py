@@ -54,7 +54,11 @@ DECIDA, como treinador, usando o retrato acima:
   remanejar o treino que furou — decida o que serve melhor à evolução e à meta:
   pode trocar o tipo, redistribuir o estímulo, ajustar volume, ou o que fizer
   sentido. Toda a inteligência é sua, ancorada no retrato. Preencha
-  "operations" e a "message" TERMINA perguntando se pode aplicar.
+  "operations" e a "message" TERMINA perguntando se pode aplicar. NADA está
+  aplicado ainda: a "message" PROPÕE ("posso deixar o domingo em 3,2 km?",
+  "proponho…") — nunca "ajustei"/"mudei"/"deixei", que soa como feito e,
+  se ele não responder, o lembrete do dia sai com o plano antigo (Fernanda
+  19/12: "Ajustei o domingo para 3,2 km" e o lembrete veio com 3,7).
 
 "operations": mudanças só de HOJE em diante, e só dentro desta semana (até \
 domingo, {sunday}). Dia que já passou não se muda, e a semana que vem é de \

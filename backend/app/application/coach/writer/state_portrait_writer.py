@@ -311,6 +311,10 @@ class StatePortraitWriter:
 
             return None
 
+        if FitnessEvolutionWriter.hr_up_at_same_pace(evolution):
+
+            return "estável no geral, mas a FC subiu no mesmo pace ⚠️"
+
         return {
             EVO_IMPROVING: "subindo 📈",
             EVO_DECLINING: "recuou um pouco 📉",

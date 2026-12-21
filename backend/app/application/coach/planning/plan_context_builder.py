@@ -1,6 +1,8 @@
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
 
 from app.application.planner.pace_formatter import PaceFormatter
+from app.core.clock import active_timezone
 from app.core.weekdays import weekday_label, weekday_name
 from app.domain.entities.adherence_report import AdherenceReport
 from app.domain.entities.runner_metrics import RunnerMetrics
@@ -36,6 +38,8 @@ class PlanContextBuilder:
         week_days: list[str] | None = None,
         longest_runs: list[float] | None = None,
         correction: str = "",
+        ceiling: int | None = None,
+        turns: list[dict] | None = None,
     ) -> str:
 
         week_end = week_start + timedelta(days=6)
@@ -135,6 +139,15 @@ class PlanContextBuilder:
                 "ou por padrão de furo, nunca por conta própria)."
             )
 
+        # trocas de dia feitas PELO APP: o atleta já disse com o dedo qual dia
+        # serve (Hélio 21/12: moveu seg→ter e sáb→dom, o coach perguntou 2x "o
+        # que trava na segunda?" e o plano novo voltou pra seg/sáb)
+        moves = PlanContextBuilder._app_moves_line(turns or [], week_start)
+
+        if moves:
+
+            lines.append(moves)
+
         # a preferência de DIA do longão não é campo rígido: vive na memória
         # evolutiva (no dossiê) como qualquer outra preferência dinâmica. Ver
         # [[project_longao_dinamico]].
@@ -142,6 +155,14 @@ class PlanContextBuilder:
         if last_plan is not None and last_plan.sessions:
 
             lines.append(PlanContextBuilder._last_plan_line(last_plan))
+
+            # teto de FC que MUDOU sem aviso deixa o atleta perdido (Hélio
+            # 21/12: 3 semanas "abaixo de 150", plano novo com 158 calado)
+            change = PlanContextBuilder._ceiling_change_line(last_plan, ceiling)
+
+            if change:
+
+                lines.append(change)
 
         # tipos das últimas semanas — pra a IA VER se está repetindo o mesmo
         # cardápio e VARIAR (periodização). É o sinal que quebra a monotonia.
@@ -408,6 +429,104 @@ class PlanContextBuilder:
         )
 
         return f"Plano da semana passada: {sessions}."
+
+    _MOVE = re.compile(
+        r"\(pelo app\) movi meu treino de (\w+) para (\w+)", re.IGNORECASE,
+    )
+
+    _MOVED_TYPE = re.compile(r"Movi teu (.+?) de \w+ pra \w+")
+
+    @staticmethod
+    def _app_moves_line(turns: list[dict], week_start: date) -> str:
+        """As trocas de dia pelo app nas 3 semanas antes da semana a montar,
+        com o tipo do treino (da resposta logo depois)."""
+
+        since = week_start - timedelta(days=21)
+
+        moves = []
+
+        for i, turn in enumerate(turns):
+
+            if turn.get("role") != "user":
+
+                continue
+
+            m = PlanContextBuilder._MOVE.search(turn.get("text") or "")
+
+            if not m:
+
+                continue
+
+            try:
+
+                day = datetime.fromisoformat(turn.get("timestamp") or "").astimezone(
+                    active_timezone()
+                ).date()
+
+            except ValueError:
+
+                continue
+
+            if not since <= day < week_start:
+
+                continue
+
+            reply = (turns[i + 1].get("text") or "") if i + 1 < len(turns) else ""
+
+            kind = PlanContextBuilder._MOVED_TYPE.search(reply)
+
+            moves.append(
+                f"{day.strftime('%d/%m')} "
+                + (f"{kind.group(1)} " if kind else "")
+                + f"{m.group(1)}→{m.group(2)}"
+            )
+
+        if not moves:
+
+            return ""
+
+        return (
+            "TROCAS DE DIA QUE ELE FEZ PELO APP (últimas 3 semanas): "
+            + "; ".join(moves)
+            + ". A troca é a resposta dele sobre o dia que serve: a que se "
+            "repete (ou a do longão) é PREFERÊNCIA — agende essa sessão no dia "
+            "escolhido em vez do original e não pergunte de novo o que trava no "
+            "dia antigo."
+        )
+
+    @staticmethod
+    def _ceiling_change_line(last_plan: TrainingPlan, ceiling: int | None) -> str:
+        """O teto de FC leve que a semana passada usou (o hr_max mais comum
+        nos passos) × o de agora. Mudou 3+ bpm: o atleta precisa saber."""
+
+        if not ceiling:
+
+            return ""
+
+        used = [
+            step.hr_max
+            for s in last_plan.sessions
+            for step in (getattr(s, "steps", None) or [])
+            if getattr(step, "hr_max", None)
+        ]
+
+        if not used:
+
+            return ""
+
+        before = max(set(used), key=used.count)
+
+        if abs(before - ceiling) < 3:
+
+            return ""
+
+        return (
+            f"TETO DE FC LEVE MUDOU: a semana passada pediu FC até ~{before} "
+            f"bpm; o teto de agora é ~{ceiling} bpm (régua do dossiê: FC máx e "
+            "repouso atuais). Use o de agora nos passos e diga ao atleta, numa "
+            "frase no weekly_objective, que o teto mudou e por quê — ele vinha "
+            f"sendo cobrado pelos {before}."
+        )
 
     # corridas de base/recuperação: não contam como "treino forte"
     _EASY_WORDS = (

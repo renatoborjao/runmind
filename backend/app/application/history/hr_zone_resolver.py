@@ -131,14 +131,28 @@ class HrZoneResolver:
         vencidas e aí a régua calculada precisa dela. Best-effort: falha de
         leitura cai no %FCmáx."""
 
+        # a régua muda só no DOMINGO (com o plano): pico de FC novo no meio da
+        # semana entra no corte do próximo sábado — senão o teto pulava no meio
+        # da semana sem aviso (Hélio 10/12 → 158 com o plano falando em 150)
+        anchor = HrZoneResolver.week_anchor(HrZoneResolver._today())
+
+        settled = [
+            a for a in (activities or [])
+            if getattr(a, "start_date", None) is not None
+            and a.start_date.date() <= anchor
+        ]
+
         return HrZoneResolver.resolve(
-            runner, activities, HrZoneResolver.resting_now(profile),
+            runner, settled, HrZoneResolver.resting_now(profile),
         )
 
     @staticmethod
-    def resting_now(profile: str) -> int | None:
-        """FC de repouso ATUAL: mediana dos últimos 30 dias da saúde do
-        Garmin. None sem dado (atleta sem relógio) ou falha de leitura."""
+    def resting_now(profile: str, today: date | None = None) -> int | None:
+        """FC de repouso ATUAL: mediana dos 30 dias da saúde do Garmin até o
+        SÁBADO da semana anterior ([[week_anchor]]). Fixa a semana inteira:
+        recalcular todo dia fazia o teto mudar de mensagem pra mensagem
+        (Renato 152/153/154 na mesma semana, auditoria 21/12); muda só no
+        domingo, junto com o plano novo. None sem dado ou falha de leitura."""
 
         try:
 
@@ -146,8 +160,10 @@ class HrZoneResolver:
                 GarminHealthRepository,
             )
 
+            anchor = HrZoneResolver.week_anchor(today or HrZoneResolver._today())
+
             return HrZoneResolver.median_resting(
-                GarminHealthRepository().load(profile)
+                GarminHealthRepository().load(profile), until=anchor,
             )
 
         except Exception as e:
@@ -191,6 +207,16 @@ class HrZoneResolver:
         return round(max(peaks)) if peaks else None
 
     @staticmethod
+    def week_anchor(today: date) -> date:
+        """Último SÁBADO antes de hoje: no domingo é ontem, de segunda a
+        sábado é o da semana anterior. Domingo (quando sai o plano) a
+        semana seguinte inteira usam o mesmo corte."""
+
+        back = (today.weekday() - 5) % 7 or 7
+
+        return today - timedelta(days=back)
+
+    @staticmethod
     def _today() -> date:
 
         from app.core.clock import today_local
@@ -198,11 +224,19 @@ class HrZoneResolver:
         return today_local()
 
     @staticmethod
-    def median_resting(series: list) -> int | None:
+    def median_resting(series: list, until: date | None = None) -> int | None:
+
+        series = series or []
+
+        if until is not None:
+
+            cut = until.isoformat()
+
+            series = [h for h in series if (getattr(h, "date", "") or "") <= cut]
 
         values = [
             h.resting_hr
-            for h in (series or [])[-_REST_WINDOW:]
+            for h in series[-_REST_WINDOW:]
             if getattr(h, "resting_hr", None)
         ]
 

@@ -98,6 +98,13 @@ class WorkoutAnalysisRepository:
 
             json.dump(data, f, ensure_ascii=False, indent=2)
 
+    def analysis_for(self, profile: str, activity_id) -> str | None:
+        """Texto da análise guardada de UMA atividade; None sem ela."""
+
+        entry = self._load(profile).get(str(activity_id)) or {}
+
+        return (entry.get("analysis") or "").strip() or None
+
     def find(
         self,
         profile: str,

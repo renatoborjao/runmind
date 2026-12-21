@@ -448,8 +448,8 @@ def test_garmin_facts_render_everything_meaningful():
 
     assert "efeito aeróbico 5.0/5 (LACTATE_THRESHOLD / overreaching)" in facts
     assert "efeito anaeróbico 0.0/5 (no anaerobic benefit)" in facts
-    assert "esforço percebido (RPE) 5/10" in facts
-    assert "sensação do atleta: bem" in facts
+    assert "esforço percebido marcado no relógio (RPE) 5/10" in facts
+    assert "como ele se sentiu (disposição, NÃO esforço): bem" in facts
     assert "pace ajustado ao relevo" in facts
     assert "contato com o solo 284 ms" in facts
     assert "razão vertical 9.0%" in facts
@@ -467,7 +467,7 @@ def test_garmin_facts_omit_absent_fields():
     )
 
     assert "efeito aeróbico 3.0/5" in facts
-    assert "sensação do atleta: normal" in facts
+    assert "como ele se sentiu (disposição, NÃO esforço): normal" in facts
     assert "potência" not in facts
     assert "body battery" not in facts
     assert "dinâmica" not in facts
@@ -532,3 +532,37 @@ def test_no_comeback_fact_in_a_normal_week_or_without_history():
         datetime(2026, 12, 10, 7), [datetime(2026, 12, 8, 7)],
     )) is None
     assert AIAnalysisWriter.comeback_fact(_comeback_context(datetime(2026, 12, 10, 7), [])) is None
+
+
+def test_low_watch_rpe_on_a_hard_session_is_flagged_as_unfilled():
+    """Auditoria 21/12: RPE do relógio 3/10 em limiar/longão/80% Z4 é o padrão
+    não mexido — a análise não pode dizer 'você relatou 3/10'."""
+
+    facts = AIAnalysisWriter._garmin_facts(
+        {"training_effect": 4.2, "workout_rpe": 30}
+    )
+
+    assert "provavelmente não preenchido" in facts
+
+    easy = AIAnalysisWriter._garmin_facts(
+        {"training_effect": 2.1, "workout_rpe": 30}
+    )
+
+    assert "não preenchido" not in easy
+
+
+def test_walk_logged_as_run_is_named_a_walk():
+    """Maurício 19/12: 2,2 km a 13:38/km, cadência 102 — caminhada, não
+    'regeneração'. Corrida lenta de verdade (cadência de corrida) não vira."""
+
+    walk = AIAnalysisWriter._structure_facts(_structure(
+        km_splits=[13.5, 13.8], is_interval=False, cadence_spm=102,
+    ))
+
+    assert "É CAMINHADA" in walk
+
+    jog = AIAnalysisWriter._structure_facts(_structure(
+        km_splits=[8.5, 8.7], is_interval=False, cadence_spm=158,
+    ))
+
+    assert "CAMINHADA" not in jog

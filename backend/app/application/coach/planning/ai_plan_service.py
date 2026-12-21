@@ -316,6 +316,41 @@ class AIPlanService:
             )
 
     @staticmethod
+    def _turns(profile: str) -> list[dict]:
+        """A conversa (pras trocas de dia feitas pelo app). Best-effort."""
+
+        try:
+
+            from app.infrastructure.persistence.conversation_repository import (
+                ConversationRepository,
+            )
+
+            return ConversationRepository().load(profile)
+
+        except Exception as e:
+
+            print(f"Plano: conversa indisponível p/ '{profile}': {e}")
+
+            return []
+
+    @staticmethod
+    def _ceiling(profile: str, history) -> int | None:
+        """Teto aeróbico de agora (régua única) — pro plano ver se mudou em
+        relação ao da semana passada e explicar. Best-effort."""
+
+        try:
+
+            from app.application.history.training_patterns import TrainingPatterns
+
+            return TrainingPatterns._ceiling_for(profile, history.activities)
+
+        except Exception as e:
+
+            print(f"Plano: teto aeróbico indisponível p/ '{profile}': {e}")
+
+            return None
+
+    @staticmethod
     def _build_context(
         profile, runner, metrics, goal, history,
         repository, week_start, run_walk, request: str = "",
@@ -386,6 +421,8 @@ class AIPlanService:
             week_days=week_days,
             longest_runs=AIPlanService._longest_runs(history, recent_plans),
             correction=correction,
+            ceiling=AIPlanService._ceiling(profile, history),
+            turns=AIPlanService._turns(profile),
         )
 
         # BASE DA SEMANA (números calculados do dado, sem IA) no TOPO — pra a

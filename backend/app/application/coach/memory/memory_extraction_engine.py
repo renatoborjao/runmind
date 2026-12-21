@@ -84,6 +84,10 @@ REGRAS:
   estímulos de base — esses podem ficar como ele disse.
 - Só fatos duráveis. Perguntas, cumprimentos e comentários sobre um treino
   pontual NÃO geram memória.
+- TÊNIS DE UM TREINO ("usei o X hoje", "fui com o Y") NÃO é preferência: o
+  armário de tênis já conta a km de cada corrida. Só vira memória se ele disser
+  que é regra ("o X é só pra prova", "longão sempre com o Y"). (Renato: 3
+  notas "prefere o tênis X" de 3 corridas avulsas.)
 - DISCORDÂNCIA COM A PRESCRIÇÃO é exceção: quando ele contesta COMO um tipo de
   treino é prescrito ou cobrado — o alvo não dá pra executar, a régua não faz
   sentido pra ele, o formato não funciona (ex.: "tiro de 1 min e quer que eu

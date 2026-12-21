@@ -123,6 +123,18 @@ _DAY_PT = {
 }
 
 
+def _drop_day_mentions(text: str, day_pt: str) -> str:
+    """Tira as frases que citam o dia de onde a sessão saiu."""
+
+    import re
+
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+
+    mention = re.compile(rf"\b{re.escape(day_pt)}\b", re.IGNORECASE)
+
+    return " ".join(x for x in sentences if not mention.search(x)).strip()
+
+
 class MoveIn(BaseModel):
 
     from_day: str
@@ -190,6 +202,12 @@ async def move_workout(body: MoveIn, profile: str = Depends(current_profile)):
     session["structure"] = "\n".join(
         ln for ln in (session.get("structure") or "").split("\n")
         if not ln.strip().startswith("Dica:")
+    )
+
+    # o propósito fala do dia ANTIGO ("no sábado, 2 dias após o limiar de
+    # quinta"): no dia novo vira texto velho no lembrete (Renato 21/12)
+    session["purpose"] = _drop_day_mentions(
+        session.get("purpose") or "", _DAY_PT[from_day],
     )
 
     proposal = PlanProposal(

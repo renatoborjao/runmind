@@ -205,6 +205,11 @@ PERGUNTE ("teve subida?", "o relógio estava firme no pulso?") em vez de conclui
 quando foi O fato do treino. Excesso pequeno (poucos décimos de km, FC encostando \
 no teto em 1-2 km) vai no corpo da análise, sem "mas" na abertura. Nunca abra \
 duas análises seguidas do mesmo atleta com a mesma cobrança.
+- A MANCHETE VEM DEPOIS DE CONFERIR: antes de abrir com elogio ("todos os tiros \
+no alvo", "leve como pedido"), confira o PACE e a FC/zona dos fatos. Se um dos \
+dois contradiz (tiros no pace mas 80% do tempo em Z4 num treino que pedia Z3; \
+"leve" com a FC acima do teto), a manchete diz as duas coisas — o elogio \
+seco que o dado desmente tira a confiança na análise inteira.
 - DIREÇÃO DO PACE: pace menor = MAIS RÁPIDO. Com limite de pace, escreva "mais \
 rápido que"/"mais lento que" — nunca "passou de 5:55" (ambíguo). Confira antes de \
 afirmar: se algum km saiu a 5:49 e o limite era não correr abaixo de 5:55, então \
@@ -1512,9 +1517,23 @@ class AIAnalysisWriter:
         # --- percepção do atleta ---
         if metrics.get("workout_rpe"):
 
-            parts.append(
-                f"esforço percebido (RPE) {round(metrics['workout_rpe'] / 10)}/10"
-            )
+            rpe = round(metrics["workout_rpe"] / 10)
+
+            text = f"esforço percebido marcado no relógio (RPE) {rpe}/10"
+
+            # RPE do relógio 2-3 em treino de efeito alto é o padrão que ele
+            # não mexeu (auditoria 21/12: 3/10 em limiar, longão e 80% em Z4)
+            if rpe <= 3 and (
+                (te or 0) >= 3.5 or (metrics.get("anaerobic_effect") or 0) >= 2
+            ):
+
+                text += (
+                    " — BAIXO pra um treino com esse efeito: provavelmente não "
+                    "preenchido; não diga que ele relatou esse número nem o use "
+                    "como verdade"
+                )
+
+            parts.append(text)
 
         feel = metrics.get("workout_feel")
 
@@ -1522,7 +1541,11 @@ class AIAnalysisWriter:
 
             word = AIAnalysisWriter._FEEL_WORDS.get(round(feel / 25) * 25)
 
-            parts.append(f"sensação do atleta: {word or feel}")
+            # é DISPOSIÇÃO ("me senti forte"), não esforço: "sensação forte"
+            # com RPE 2 virou "esforço e sensação batem" (Maurício 14/12)
+            parts.append(
+                f"como ele se sentiu (disposição, NÃO esforço): {word or feel}"
+            )
 
         # --- pace ajustado ao relevo (esforço real em subida/descida) ---
         gap = metrics.get("grade_adjusted_speed")
@@ -1707,5 +1730,22 @@ class AIAnalysisWriter:
         if structure.cadence_spm:
 
             parts.append(f"cadência {structure.cadence_spm} ppm")
+
+        # CAMINHADA registrada como corrida: cadência de passo + pace de passo.
+        # Maurício 19/12: 2,2 km a 13:38/km, cadência 102, chamado de
+        # "regeneração" e puxando o pace da semana pra 9:04 (auditoria 21/12)
+        splits = [p for p in (structure.km_splits or []) if p]
+
+        if (
+            structure.cadence_spm
+            and structure.cadence_spm < 130
+            and splits
+            and sum(splits) / len(splits) > 10.5
+        ):
+
+            parts.append(
+                "É CAMINHADA, não corrida (cadência e pace de passo): não chame "
+                "de corrida regenerativa nem compare o pace com o das corridas"
+            )
 
         return "Estrutura: " + "; ".join(parts)

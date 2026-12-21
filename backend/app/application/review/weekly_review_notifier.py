@@ -87,6 +87,73 @@ class WeeklyReviewNotifier:
                 )
 
     @staticmethod
+    async def late_run_line(profile: str, runner, activity) -> str:
+        """Corrida de DOMINGO que chegou DEPOIS do resumo das 19h: o resumo
+        contou a semana sem ela (Hélio 20/12: "5,4 km, 1 de 3" com os 6 km de
+        domingo chegando às 19:07). A análise leva a semana corrigida numa
+        linha — números do mesmo builder do resumo, sem IA. "" fora disso."""
+
+        try:
+
+            local = now_in(runner.timezone)
+
+            if local.weekday() != _SUNDAY or local.hour < REVIEW_HOUR:
+
+                return ""
+
+            if not DispatchGuard.already_sent(
+                "weekly_review", profile, _week_key(local)
+            ):
+
+                return ""
+
+            from app.application.history.training_patterns import (
+                TrainingPatterns,
+            )
+
+            start = getattr(activity, "start_date", None)
+
+            if start is None or TrainingPatterns._local_day(start) != local.date():
+
+                return ""
+
+            history = await LoadTrainingHistory.execute(
+                profile=profile, limit=HISTORY_LIMIT,
+            )
+
+            review = WeeklyReviewBuilder.build(runner, history)
+
+            return WeeklyReviewNotifier.late_line_text(
+                review["comparison"]["current_week"]["distance_km"],
+                review.get("adherence"),
+            )
+
+        except Exception as e:
+
+            print(f"Linha da semana corrigida falhou p/ '{profile}': {e}")
+
+            return ""
+
+    @staticmethod
+    def late_line_text(distance_km: float, adherence: dict | None) -> str:
+
+        km = f"{distance_km:.1f}".replace(".", ",")
+
+        line = (
+            "\n\n📊 O resumo das 19h saiu antes deste treino chegar. Com ele, "
+            f"a semana fecha em {km} km"
+        )
+
+        if adherence and adherence.get("planned"):
+
+            line += (
+                f", {adherence['done']} de {adherence['planned']} treinos do "
+                "plano"
+            )
+
+        return line + "."
+
+    @staticmethod
     async def _notify_one(
         profile: str,
     ) -> None:
