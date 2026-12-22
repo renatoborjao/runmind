@@ -40,6 +40,12 @@ RULES = """REGRAS (você é o treinador: os exemplos são exemplos, não receita
   dose. Recue por sinal AGUDO: STRAINED, recuperação caindo agora, dor/doença, pedido dele.
 
 4. INTENSIDADE E RITMOS
+- A META É O PISO, NÃO O TETO: o atleta quer o MELHOR tempo que conseguir; o tempo que ele
+  declarou é o mínimo. Não dose a semana "pro suficiente": com o corpo respondendo, mire acima dela e
+  escolha VOCÊ o estímulo forte que desenvolve a capacidade (velocidade, VO2, subida, limiar, ritmo
+  mais rápido que o da meta), conforme fase, nível e semanas. Olhe as semanas anteriores: se há várias
+  sem nada mais rápido que o limiar, inclua ou diga em "route_note" por que ainda não. A qualidade e o
+  foco da ROTA são referência mínima, não limite.
 - A meta dá a direção; o degrau sai da capacidade atual (paces reais: fácil, limiar, VO2). Puxar acima
   disso só de propósito e dito no purpose.
 - Muito volume leve de verdade (FC abaixo do teto aeróbico; ponha hr_max nos passos) e poucas sessões

@@ -191,7 +191,10 @@ def goal_reading(f: CheckFacts) -> str:
 
     if now >= need:
 
-        return head + " A meta JÁ cabe: o trabalho é afiar o ritmo-alvo e chegar inteiro."
+        return head + (
+            " A meta JÁ cabe na capacidade de hoje: ela é o PISO, não o destino. O trabalho agora"
+            " é buscar um tempo melhor que ela, com estímulo à altura, e chegar inteiro."
+        )
 
     if f.weeks_to_race is None:
 
@@ -208,7 +211,7 @@ def goal_reading(f: CheckFacts) -> str:
 
         return head + (
             f" Em {f.weeks_to_race} semanas o ganho realista (~1 ponto a cada {WEEKS_PER_VDOT}) "
-            "alcança a meta: treine pra ela, subindo a régua conforme ele entrega."
+            "alcança a meta: treine pra ela, subindo a régua conforme ele entrega — a meta é o mínimo, pode ir além."
         )
 
     return head + (

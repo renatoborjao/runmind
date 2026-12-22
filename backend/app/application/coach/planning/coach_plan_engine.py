@@ -74,6 +74,12 @@ REGRAS:
   sua — sempre construindo o que a META do atleta exige. Conservador demais é desperdiçar a
   janela em que o atleta evolui: se o corpo aguenta, a semana pede MAIS que a
   anterior.
+- A META É O PISO, NÃO O TETO: o atleta quer o MELHOR tempo que conseguir; o tempo que ele
+  declarou é o mínimo. Não dose a semana "pro suficiente": com o corpo respondendo, mire acima dela e
+  escolha VOCÊ o estímulo forte que desenvolve a capacidade (velocidade, VO2, subida, limiar, ritmo
+  mais rápido que o da meta), conforme fase, nível e semanas. Olhe as semanas anteriores: se há várias
+  sem nada mais rápido que o limiar, inclua ou diga em "route_note" por que ainda não. A qualidade e o
+  foco da ROTA são referência mínima, não limite.
 - ROTA ATÉ A META e PEDIDO DO ATLETA: se o dossiê trouxer "ROTA ATÉ A META", ela é
   a conta do que a prova exige × onde o plano atual o leva — feche a DIFERENÇA nas
   semanas que restam, com o primeiro degrau JÁ nesta semana, ou diga ao atleta que

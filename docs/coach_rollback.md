@@ -188,6 +188,16 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 21/12/2026 — A meta é o piso (todos os atletas)
+
+- **O que mudou:** `coach_plan_engine.py` e `plan_prompt.py` ganham a regra "a meta é o piso, não o
+  teto" (o coach escolhe o estímulo forte; rota é referência mínima); `plan_check.goal_reading` deixa
+  de dizer que a meta que já cabe é o destino. Vale para todos.
+- **Backup na VM:** `~/deploy_backups/STAMP`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e
+  `sudo systemctl restart runmind.service`.
+- **Motivo:** Renato 21/12 ("para todos os atletas a meta... podemos bater muito mais").
+
 ## 21/12/2026 — Plano com profundidade, parte 2 (só Renato)
 
 - **O que mudou:** para quem está em `plan_depth_profiles`: a conversa dos últimos 7 dias entra no
