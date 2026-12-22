@@ -188,6 +188,15 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 21/12/2026 — Pausa: sem análise
+
+- **O que mudou:** atleta em pausa que treina: o treino é registrado, sem análise por IA, sem análise
+  guardada, sem pergunta nem aviso (`training_pipeline.py`, `training_completed.py`).
+- **Backup na VM:** `~/deploy_backups/20261221-214831`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e
+  `sudo systemctl restart runmind.service`.
+- **Motivo:** Renato 21/12 ("segue sem receber nada, sem análise nenhuma").
+
 ## 21/12/2026 — Plano com profundidade para todos
 
 - **O que mudou:** `config.py`: `plan_depth_profiles` passa a `*`. Todos os atletas recebem o que as
