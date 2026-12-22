@@ -879,6 +879,27 @@ async def _plan(profile, runner):
         profile, runner.name, goal.name, week, context,
     )
 
+    # o mesmo CONFERENTE da produção (uma revisão, só em erro grave)
+    from app.application.coach.planning import plan_check
+
+    facts = plan_check.facts_for(profile, runner, history, metrics, goal, week)
+
+    issues = plan_check.check(plan, facts)
+
+    print(f"Conferente 1ª versão: {plan_check.summary(issues)}")
+
+    if plan_check.needs_revision(issues):
+
+        plan = await AIPlanService._generate_ai(
+            profile, runner.name, goal.name, week,
+            AIPlanService._build_context(
+                profile, runner, metrics, goal, history, WeeklyPlanRepository(), week,
+                assessment.run_walk, correction=plan_check.correction_text(issues),
+            ),
+        )
+
+        print(f"Conferente revisado: {plan_check.summary(plan_check.check(plan, facts))}")
+
     AIPlanService._fill_time_based_km(plan, metrics)
 
     model = (
@@ -1596,6 +1617,28 @@ def _read_only() -> None:
             print(f"(lab: não blindei {owner}.{method}: {e})")
 
 
+def _pretend_today(iso: str) -> None:
+    """O relógio do coach passa a marcar `iso` às 20h: rodar no meio da semana um plano que nasce
+    no domingo fazia o coach ler a semana em andamento como "você não treinou"."""
+
+    from datetime import date, datetime
+
+    from app.core import clock
+
+    day = date.fromisoformat(iso)
+
+    frozen = datetime(day.year, day.month, day.day, 20, tzinfo=clock.DEFAULT_TIMEZONE)
+
+    class _Frozen(datetime):
+
+        @classmethod
+        def now(cls, tz=None):
+
+            return frozen.astimezone(tz) if tz else frozen.replace(tzinfo=None)
+
+    clock.datetime = _Frozen
+
+
 async def main() -> None:
 
     parser = argparse.ArgumentParser()
@@ -1626,6 +1669,9 @@ async def main() -> None:
     # com --context-only: imprime o contexto INTEIRO do plano (não só os sinais)
     parser.add_argument("--full", action="store_true")
 
+    # finge o dia (ex.: o domingo em que o plano foi gerado): --hoje 2026-12-20
+    parser.add_argument("--hoje", default="")
+
     args = parser.parse_args()
 
     global CONTEXT_ONLY
@@ -1647,6 +1693,10 @@ async def main() -> None:
         sys.meta_path.insert(0, _Overlay(Path(args.overlay)))
 
     _read_only()
+
+    if args.hoje:
+
+        _pretend_today(args.hoje)
 
     from app.application.use_cases.load_runner_profile import LoadRunnerProfile
     from app.core.clock import use_athlete_timezone

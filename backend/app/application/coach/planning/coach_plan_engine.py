@@ -31,6 +31,9 @@ THINKING_BUDGET = 1024
 # folga é de graça e derruba os retries.
 MAX_OUTPUT_TOKENS = 6000
 
+# raciocínio no nível alto conta dentro do teto de saída
+DEEP_OUTPUT_TOKENS = 16000
+
 VALID_DAYS = set(WEEKDAYS.values())
 
 # só planejamos corrida/caminhada; musculação, descanso, bike etc. NÃO são
@@ -340,6 +343,7 @@ class CoachPlanEngine:
         context: str,
         model: str | None = None,
         thinking_budget: int | None = None,
+        thinking_level: str | None = None,
     ) -> TrainingPlan:
 
         settings = get_settings()
@@ -366,9 +370,12 @@ class CoachPlanEngine:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                max_output_tokens=MAX_OUTPUT_TOKENS,
-                thinking_config=types.ThinkingConfig(
-                    thinking_budget=budget,
+                max_output_tokens=DEEP_OUTPUT_TOKENS if thinking_level else MAX_OUTPUT_TOKENS,
+                # nível OU orçamento: o Gemini recusa os dois juntos
+                thinking_config=(
+                    types.ThinkingConfig(thinking_level=thinking_level)
+                    if thinking_level
+                    else types.ThinkingConfig(thinking_budget=budget)
                 ),
             ),
             parse=lambda raw: CoachPlanEngine._parse_plan(
@@ -510,7 +517,15 @@ class CoachPlanEngine:
 
             return None
 
-        return {"weeks": len(weeks_plan), "focus": focus, "weeks_plan": weeks_plan}
+        block = {"weeks": len(weeks_plan), "focus": focus, "weeks_plan": weeks_plan}
+
+        reason = str(raw.get("reason") or "").strip()
+
+        if reason:
+
+            block["reason"] = reason
+
+        return block
 
     @staticmethod
     def _parse_sessions(raw_sessions) -> list[PlannedSession]:

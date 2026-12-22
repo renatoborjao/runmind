@@ -449,6 +449,10 @@ class Settings(BaseSettings):
     # orçamento de raciocínio (thinking) do plano no modelo forte
     plan_thinking_budget: int = 8192
 
+    # plano com profundidade (contexto a mais + conferente + raciocínio alto): quem já tem.
+    # "*" = todos. Começa só no Renato (21/12). Ver plan_depth.
+    plan_depth_profiles: str = "renato2"
+
     @property
     def plan_model_profile_list(self) -> list[str]:
 

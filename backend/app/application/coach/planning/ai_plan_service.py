@@ -293,6 +293,16 @@ class AIPlanService:
                 week_start=week_start, context=context,
             )
 
+        # plano com profundidade: o Gemini pensa no nível ALTO (com o orçamento em número ele
+        # gastava ~1,7 mil dos 8 mil liberados)
+        from app.application.coach.planning import plan_depth
+
+        level = (
+            "HIGH"
+            if settings.ai_provider == "gemini" and plan_depth.active(profile)
+            else None
+        )
+
         # canário PRO: tenta o modelo forte; na falha, cai pro Flash
         try:
 
@@ -301,6 +311,7 @@ class AIPlanService:
                 week_start=week_start, context=context,
                 model=settings.plan_model,
                 thinking_budget=settings.plan_thinking_budget,
+                thinking_level=level,
             )
 
         except Exception as e:
@@ -432,6 +443,12 @@ class AIPlanService:
         base = plan_check.base_block(
             plan_check.facts_for(profile, runner, history, metrics, goal, week_start),
         )
+
+        from app.application.coach.planning import plan_depth
+
+        if plan_depth.active(profile):
+
+            body = f"{body}\n\n{plan_depth.ADDENDUM}"
 
         return f"{base}\n\n{body}" if base else body
 
@@ -589,6 +606,19 @@ class AIPlanService:
         o arco. Best-effort — nunca derruba o plano."""
 
         try:
+
+            from app.application.coach.planning import plan_depth
+
+            # bloco em andamento só é trocado quando o coach diz o que mudou: sem isso a
+            # contagem voltava pra "semana 1" e o ciclo nunca chegava à semana forte
+            if (
+                plan.block
+                and plan_depth.active(profile)
+                and not plan.block.get("reason")
+                and AIPlanService._active_block(repository, profile, plan.week_start)
+            ):
+
+                plan.block = None
 
             if plan.block:
 

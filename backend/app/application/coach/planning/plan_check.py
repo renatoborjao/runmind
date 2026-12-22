@@ -20,7 +20,7 @@ de UMA corrida >10% sobre a maior dos 30 dias é o maior previsor de lesão (Fra
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.application.history.stimulus_dose import main_lines, pace_band
 from app.application.history.stimulus_ledger import (
@@ -80,6 +80,9 @@ class CheckFacts:
     sustained_km: float = 0.0
     best_recent_km: float = 0.0
     longest_30d_km: float = 0.0
+    # plano com profundidade (ver plan_depth): cobra referência e dose que não encolhe
+    deep: bool = False
+    last_quality: dict = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -440,6 +443,15 @@ def check(plan, f: CheckFacts) -> list[Issue]:
             f"({_km(f.longest_30d_km * LONG_SPIKE)})."
         )))
 
+    if f.deep:
+
+        from app.application.coach.planning import plan_depth
+
+        out += [
+            Issue(code, HIGH, text)
+            for code, text in plan_depth.findings(sessions, f.last_quality, justified or deload)
+        ]
+
     return out
 
 
@@ -577,5 +589,36 @@ def facts_for(profile: str, runner, history, metrics, goal, week_start) -> Check
     except Exception as e:  # noqa: BLE001
 
         print(f"Conferente: maior treino falhou p/ '{profile}': {e}")
+
+    try:
+
+        from app.application.coach.planning import plan_depth
+        from app.infrastructure.persistence.weekly_plan_repository import (
+            WeeklyPlanRepository,
+        )
+
+        if plan_depth.active(profile):
+
+            f.deep = True
+
+            repository = WeeklyPlanRepository()
+
+            plans = list(repository.history(profile))
+
+            current = repository.load(profile)
+
+            if current is not None:
+
+                plans.append(current)
+
+            activities = getattr(history, "activities", None) or getattr(data, "activities", None) or []
+
+            f.last_quality = plan_depth.last_quality(
+                [p for p in plans if p.week_start < week_start], activities, week_start,
+            )
+
+    except Exception as e:  # noqa: BLE001
+
+        print(f"Conferente: última dose falhou p/ '{profile}': {e}")
 
     return f
