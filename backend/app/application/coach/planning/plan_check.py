@@ -449,7 +449,9 @@ def check(plan, f: CheckFacts) -> list[Issue]:
 
         out += [
             Issue(code, HIGH, text)
-            for code, text in plan_depth.findings(sessions, f.last_quality, justified or deload)
+            for code, text in plan_depth.findings(
+                sessions, f.last_quality, justified or deload, f.race_goal,
+            )
         ]
 
     return out
@@ -615,6 +617,7 @@ def facts_for(profile: str, runner, history, metrics, goal, week_start) -> Check
 
             f.last_quality = plan_depth.last_quality(
                 [p for p in plans if p.week_start < week_start], activities, week_start,
+                f.race_goal,
             )
 
     except Exception as e:  # noqa: BLE001

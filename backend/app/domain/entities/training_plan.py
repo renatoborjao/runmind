@@ -81,6 +81,9 @@ class TrainingPlan:
     route: dict | None = None
     route_note: str | None = None
 
+    # o que o coach leu do atleta antes de montar a semana (plano com profundidade)
+    diagnosis: str | None = None
+
     # Quando este plano foi gerado pela primeira vez (ISO datetime). É o marco
     # de "a partir de quando as sessões existiram pro atleta": um plano montado
     # no meio da semana (atleta que entrou na quinta) NÃO pode cobrar a segunda

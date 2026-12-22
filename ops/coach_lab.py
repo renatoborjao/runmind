@@ -914,6 +914,10 @@ async def _plan(profile, runner):
         f"~{plan.weekly_volume:.1f} km"
     )
 
+    if plan.diagnosis:
+
+        print(f"diagnóstico: {plan.diagnosis}")
+
     if plan.weekly_objective:
 
         print(f"objetivo da semana: {plan.weekly_objective}")

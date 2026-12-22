@@ -83,3 +83,49 @@ def test_bloco_redefinido_com_motivo_recomeca(monkeypatch):
 
 def test_fora_da_lista_segue_como_antes(monkeypatch):
     assert _stamp(monkeypatch, dict(_NEW), on=False) == "semana 1 de 4 — outro"
+
+
+def _race_step(pace="5:41"):
+    return SimpleNamespace(
+        kind="interval", distance_m=6000, duration_sec=None, pace_min=pace, pace_max=pace,
+        reps=1, steps=[], hr_max=None,
+    )
+
+
+def test_ritmo_de_prova_que_some_volta_pra_ia():
+    goal, last = 5 + 41 / 60, {"race": (6.0, date(2026, 12, 20))}
+    found = plan_depth.findings([_session([_race_step("6:00")])], last, False, goal)
+    assert "ritmo_prova_sumiu" in [code for code, _ in found]
+    found = plan_depth.findings([_session([_race_step()])], last, False, goal)
+    assert "ritmo_prova_sumiu" not in [code for code, _ in found]
+
+
+def test_dois_tetos_de_fc_no_plano():
+    sessions = [
+        SimpleNamespace(
+            day="Tuesday", workout_type="Rodagem Leve", steps=[], purpose="ok 1",
+            structure=[f"abaixo de {bpm} bpm"],
+        )
+        for bpm in (147, 144)
+    ]
+    assert "teto_fc_duplo" in [c for c, _ in plan_depth.findings(sessions, {}, False)]
+
+
+def test_conversa_da_semana_entra_no_plano():
+    turns = [
+        {"role": "coach", "text": "as duas curtas e leves", "timestamp": "2026-12-13T13:34:00+00:00"},
+        {"role": "user", "text": "antiga", "timestamp": "2026-12-01T13:34:00+00:00"},
+    ]
+    block = plan_depth.chat_block(turns, date(2026, 12, 14))
+    assert "13/12 VOCÊ: as duas curtas e leves" in block and "antiga" not in block
+
+
+def test_regras_enxutas_mantem_retrato_e_formato():
+    from app.application.coach.planning import plan_prompt
+    from app.application.coach.planning.coach_plan_engine import PROMPT_TEMPLATE
+
+    text = plan_prompt.lean(PROMPT_TEMPLATE).format(
+        context="RETRATO-X", menu="MENU-X", time_rule="TEMPO-X", steps_rule="PASSOS-X",
+    )
+    assert all(x in text for x in ("RETRATO-X", "MENU-X", "TEMPO-X", "PASSOS-X"))
+    assert '"suggest_extra_day"' in text and len(text) < len(PROMPT_TEMPLATE) * 0.7

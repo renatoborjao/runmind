@@ -3,6 +3,7 @@ from datetime import date
 
 from google.genai import types
 
+from app.application.coach.planning import plan_prompt
 from app.application.coach.planning.workout_menu import (
     STEPS_RULE,
     TIME_OR_DISTANCE_RULE,
@@ -344,11 +345,12 @@ class CoachPlanEngine:
         model: str | None = None,
         thinking_budget: int | None = None,
         thinking_level: str | None = None,
+        lean_rules: bool = False,
     ) -> TrainingPlan:
 
         settings = get_settings()
 
-        prompt = PROMPT_TEMPLATE.format(
+        prompt = (plan_prompt.lean(PROMPT_TEMPLATE) if lean_rules else PROMPT_TEMPLATE).format(
             context=context,
             menu=WORKOUT_MENU,
             time_rule=TIME_OR_DISTANCE_RULE,
@@ -470,6 +472,7 @@ class CoachPlanEngine:
             is_deload=data.get("is_deload") is True,
             deload_why=CoachPlanEngine._deload_why(data),
             route_note=CoachPlanEngine._route_note(data),
+            diagnosis=str(data.get("diagnosis") or "").strip() or None,
             block=CoachPlanEngine._parse_block(data.get("block")),
             extra_day_note=(
                 plan_text(str(data.get("suggest_extra_day")).strip())

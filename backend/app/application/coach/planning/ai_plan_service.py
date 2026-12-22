@@ -312,6 +312,7 @@ class AIPlanService:
                 model=settings.plan_model,
                 thinking_budget=settings.plan_thinking_budget,
                 thinking_level=level,
+                lean_rules=plan_depth.active(profile),
             )
 
         except Exception as e:
@@ -448,7 +449,9 @@ class AIPlanService:
 
         if plan_depth.active(profile):
 
-            body = f"{body}\n\n{plan_depth.ADDENDUM}"
+            chat = plan_depth.chat_block(AIPlanService._turns(profile), week_start)
+
+            body = "\n\n".join(x for x in (body, chat, plan_depth.ADDENDUM) if x)
 
         return f"{base}\n\n{body}" if base else body
 
