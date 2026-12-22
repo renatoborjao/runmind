@@ -188,6 +188,17 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 21/12/2026 — Plano com profundidade, parte 2 (só Renato)
+
+- **O que mudou:** para quem está em `plan_depth_profiles`: a conversa dos últimos 7 dias entra no
+  contexto do plano; a IA escreve `diagnosis` antes das sessões (guardado no plano); o conferente cobra
+  trecho no ritmo da prova que sumiu e teto de FC duplo nos leves; regras do prompt enxutas
+  (`plan_prompt.py`, no lugar do bloco REGRAS do `PROMPT_TEMPLATE`). Regra nova no template longo
+  precisa entrar também no enxuto.
+- **Backup na VM:** `~/deploy_backups/20261221-212729`.
+- **Desligar:** `PLAN_DEPTH_PROFILES=` no `.env` + restart (volta ao prompt longo).
+- **Motivo:** Renato 21/12 ("faça tudo").
+
 ## 21/12/2026 — Plano com profundidade (só Renato)
 
 - **O que mudou:** `plan_depth.py` (novo), `plan_check.py`, `ai_plan_service.py`, `coach_plan_engine.py`, `config.py`.
