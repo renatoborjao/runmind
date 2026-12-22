@@ -110,7 +110,11 @@ class TrainingPipeline:
         # Se a IA falhar, mantém a análise determinística (fallback).
         # --------------------------------------------------
 
-        ai_analysis = await AIAnalysisWriter.write(coach_context)
+        # em pausa (a pedido dele) não há análise: o treino só é registrado
+        ai_analysis = (
+            None if getattr(runner, "paused_since", None)
+            else await AIAnalysisWriter.write(coach_context)
+        )
 
         if ai_analysis:
 

@@ -50,6 +50,12 @@ class TrainingCompletedEvent:
         # quem não montou o armário. Nunca derruba o feedback.
         shoe_outcome = TrainingCompletedEvent._attribute_shoe(profile, runner, result)
 
+        # EM PAUSA: o treino entra no histórico (e no km do tênis), mas não há análise
+        # guardada, pergunta, recorde nem aviso. Ele volta a receber quando sair da pausa.
+        if getattr(runner, "paused_since", None):
+
+            return result
+
         # Se ESTE treino é a prova-alvo, o dia é da PROVA: o feedback de treino
         # comum ("Parabéns pelo treino", "Tipo: Ritmo", "Intensidade: Leve",
         # RPE pra calibrar carga, "retomamos no próximo plano") NÃO sai — quem

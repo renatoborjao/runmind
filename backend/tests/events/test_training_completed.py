@@ -210,3 +210,22 @@ def test_celebration_failure_does_not_break_the_analysis_send():
 
         # a análise principal já tinha sido enviada antes do detector quebrar
         assert mock_outbox.send.await_count == 1
+
+
+def test_paused_athlete_gets_no_analysis_at_all():
+
+    runner = make_runner(name="Atleta")
+    runner.paused_since = "2026-11-25"
+    result = {"runner": runner, "message": "x", "history": None, "planned_session": None, "activity": "a"}
+
+    with (
+        patch(f"{MODULE}.TrainingPipeline") as mock_pipeline,
+        patch(f"{MODULE}.CoachOutbox") as mock_outbox,
+        patch(f"{MODULE}.TrainingCompletedEvent._record_analysis") as record,
+    ):
+        mock_pipeline.execute = AsyncMock(return_value=result)
+        mock_outbox.send = AsyncMock()
+        asyncio.run(TrainingCompletedEvent.execute(profile="atleta"))
+
+    mock_outbox.send.assert_not_awaited()
+    record.assert_not_called()
