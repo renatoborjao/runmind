@@ -188,6 +188,13 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 21/12/2026 — Plano com profundidade para todos
+
+- **O que mudou:** `config.py`: `plan_depth_profiles` passa a `*`. Todos os atletas recebem o que as
+  duas entradas "só Renato" descrevem.
+- **Voltar:** `PLAN_DEPTH_PROFILES=renato2` no `.env` + restart (vazio desliga de todos).
+- **Motivo:** Renato 21/12 ("isso deve ser regra do coach").
+
 ## 21/12/2026 — A meta é o piso (todos os atletas)
 
 - **O que mudou:** `coach_plan_engine.py` e `plan_prompt.py` ganham a regra "a meta é o piso, não o

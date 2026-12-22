@@ -450,8 +450,8 @@ class Settings(BaseSettings):
     plan_thinking_budget: int = 8192
 
     # plano com profundidade (contexto a mais + conferente + raciocínio alto): quem já tem.
-    # "*" = todos. Começa só no Renato (21/12). Ver plan_depth.
-    plan_depth_profiles: str = "renato2"
+    # "*" = todos (desde 21/12: é a regra do coach); lista de perfis restringe. Ver plan_depth.
+    plan_depth_profiles: str = "*"
 
     @property
     def plan_model_profile_list(self) -> list[str]:
