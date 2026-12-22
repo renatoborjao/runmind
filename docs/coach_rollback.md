@@ -193,7 +193,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **O que mudou:** `coach_plan_engine.py` e `plan_prompt.py` ganham a regra "a meta é o piso, não o
   teto" (o coach escolhe o estímulo forte; rota é referência mínima); `plan_check.goal_reading` deixa
   de dizer que a meta que já cabe é o destino. Vale para todos.
-- **Backup na VM:** `~/deploy_backups/STAMP`.
+- **Backup na VM:** `~/deploy_backups/20261221-214053`.
 - **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e
   `sudo systemctl restart runmind.service`.
 - **Motivo:** Renato 21/12 ("para todos os atletas a meta... podemos bater muito mais").
