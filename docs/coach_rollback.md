@@ -194,7 +194,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
   contexto do plano; a IA escreve `diagnosis` antes das sessões (guardado no plano); o conferente cobra
   trecho no ritmo da prova que sumiu e teto de FC duplo nos leves; regras do prompt enxutas
   (`plan_prompt.py`, no lugar do bloco REGRAS do `PROMPT_TEMPLATE`). Regra nova no template longo
-  precisa entrar também no enxuto.
+  precisa entrar também no enxuto. Depois: regra de tom sóbrio (sem "você fez história").
 - **Backup na VM:** `~/deploy_backups/20261221-212729`.
 - **Desligar:** `PLAN_DEPTH_PROFILES=` no `.env` + restart (volta ao prompt longo).
 - **Motivo:** Renato 21/12 ("faça tudo").
