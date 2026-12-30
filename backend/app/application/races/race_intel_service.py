@@ -449,7 +449,7 @@ class RaceIntelService:
                 runner = profiles.load(profile)
 
                 # em pausa: a busca (paga) espera ele voltar
-                if runner.paused_since:
+                if getattr(runner, "paused_since", None):
 
                     continue
 
