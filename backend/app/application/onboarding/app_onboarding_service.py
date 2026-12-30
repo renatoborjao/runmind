@@ -10,7 +10,10 @@ False) — aqui a gente preenche de verdade e marca como completo.
 from __future__ import annotations
 
 from app.application.onboarding.initial_plan import ensure_initial_plan
+from app.application.notifications.app_inbox import AppInbox
+from app.application.planner.first_plan import FirstPlan
 from app.application.races.race_service import RaceService
+from app.core.clock import now_local
 from app.core.weekdays import WEEKDAYS
 from app.infrastructure.persistence.runner_profile_repository import (
     RunnerProfileRepository,
@@ -205,7 +208,27 @@ class AppOnboardingService:
 
         # ------- plano inicial (mesmo miolo do bot) -------
         # com treinador externo, não gera plano próprio (ele manda o dele depois)
-        if not external_coach:
+        if not external_coach and repo.load(slug).first_plan_week:
+
+            # convite de "primeiro plano no domingo": conta a partir de hoje (o
+            # cadastro pode ter sido aberto dias antes) e avisa quando chega
+            repo.update_fields(
+                slug, {"first_plan_week": FirstPlan.first_week(now_local())},
+            )
+
+            try:
+
+                runner = repo.load(slug)
+
+                await AppInbox.deliver(
+                    runner, FirstPlan.athlete_message(runner), kind="weekly_plan",
+                )
+
+            except Exception as e:  # noqa: BLE001 — o aviso não segura o cadastro
+
+                print(f"Aviso do primeiro plano falhou ({slug}): {e}")
+
+        elif not external_coach:
 
             try:
 

@@ -96,6 +96,10 @@ class RunnerProfile:
     # Ver [[AthleteReturn]].
     resume_backfill: bool = False
 
+    # Segunda-feira (ISO) da primeira semana com plano, pra quem entrou com convite
+    # de "primeiro plano no domingo". Ver [[FirstPlan]].
+    first_plan_week: str | None = None
+
     # Canal de mensagens do atleta e endereço nativo do Telegram.
     # "whatsapp" usa `phone`; "telegram" usa `telegram_id` (chat_id).
     channel: str = "whatsapp"

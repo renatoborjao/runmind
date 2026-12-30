@@ -18,9 +18,11 @@ from app.application.notifications.notification_service import (
 from app.application.planner.current_plan_provider import (
     CurrentPlanProvider,
 )
+from app.application.planner.first_plan import FirstPlan
 from app.application.planner.weekly_plan_message_formatter import (
     WeeklyPlanMessageFormatter,
 )
+from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.application.use_cases.load_runner_profile import LoadRunnerProfile
 from app.application.use_cases.load_training_history import (
     LoadTrainingHistory,
@@ -84,6 +86,18 @@ class StravaConnectRefresh:
         if StravaRefreshStore.is_done(profile):
 
             await LoadTrainingHistory.execute(profile=profile)
+
+            return
+
+        # Primeiro plano ainda por sair no domingo: ele já nasce com este
+        # histórico, então não há o que refazer nem agora nem depois.
+        if FirstPlan.waits(
+            runner, WeeklyPlanService.active_week_start(today_local()),
+        ):
+
+            await LoadTrainingHistory.execute(profile=profile)
+
+            StravaRefreshStore.mark(profile)
 
             return
 

@@ -43,6 +43,7 @@ from app.application.orchestrators.last_training_report import (
 from app.application.planner.current_plan_provider import (
     CurrentPlanProvider,
 )
+from app.application.planner.first_plan import WAITING_SOURCE, FirstPlan
 from app.application.planner.weekly_plan_matcher import (
     WeeklyPlanMatcher,
 )
@@ -114,6 +115,10 @@ class OnDemandAnswers:
 
                 return TrainingPause.athlete_message(runner.name)
 
+            if plan.source == WAITING_SOURCE:
+
+                return FirstPlan.athlete_message(runner)
+
             # pula as sessões já cumpridas (mesmo fora de ordem)
             history = await LoadTrainingHistory.execute(profile=profile)
 
@@ -136,6 +141,10 @@ class OnDemandAnswers:
             if OnDemandAnswers._paused_week(runner, plan):
 
                 return TrainingPause.athlete_message(runner.name)
+
+            if plan.source == WAITING_SOURCE:
+
+                return FirstPlan.athlete_message(runner)
 
             # valida contra o histórico real: o que foi de fato treinado
             # aparece como feito; o resto do passado, como não feito

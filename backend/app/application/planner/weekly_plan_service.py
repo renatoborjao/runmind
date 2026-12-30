@@ -7,6 +7,7 @@ from app.application.history.runner_baseline_builder import (
 from app.application.planner.engines.progression_engine import (
     ProgressionEngine,
 )
+from app.application.planner.first_plan import FirstPlan
 from app.application.planner.planner import TrainingPlanner
 from app.application.planner.weekly_plan_matcher import WeeklyPlanMatcher
 from app.core.clock import today_local
@@ -91,6 +92,11 @@ class WeeklyPlanService:
         ):
 
             return existing
+
+        # atleta novo esperando a entrega de domingo: ler a semana não monta plano
+        if FirstPlan.waits(runner, current_week_start):
+
+            return FirstPlan.empty_plan(runner, goal.name, current_week_start)
 
         training_week = WeeklyPlanService._training_week(
             repository,

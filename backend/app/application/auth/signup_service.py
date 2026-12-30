@@ -19,6 +19,8 @@ from app.application.auth.password_auth_service import (
     PasswordError,
     validate_new_password,
 )
+from app.application.planner.first_plan import FirstPlan
+from app.core.clock import now_local
 from app.core.config import get_settings
 from app.infrastructure.integrations.email.email_sender import EmailSender
 from app.infrastructure.persistence.auth_token_repository import (
@@ -106,7 +108,13 @@ class SignupService:
         # novo atleta: cria o esqueleto, consome o convite
         slug = SignupService._unique_slug(email)
 
-        repo.save(slug, SignupService._skeleton(slug, email, name))
+        skeleton = SignupService._skeleton(slug, email, name)
+
+        if invites.first_plan_on_sunday(invite_code):
+
+            skeleton["first_plan_week"] = FirstPlan.first_week(now_local())
+
+        repo.save(slug, skeleton)
 
         if password is not None:
 

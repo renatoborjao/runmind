@@ -28,6 +28,7 @@ from app.application.coach.planning.move_skip_engine import MoveSkipEngine
 from app.application.coach.planning.negotiation_engine import NegotiationEngine
 from app.application.garmin.watch_offer import watch_update_offer
 from app.application.planner.current_plan_provider import CurrentPlanProvider
+from app.application.planner.first_plan import WAITING_SOURCE, FirstPlan
 from app.application.planner.weekly_plan_message_formatter import (
     WeeklyPlanMessageFormatter,
 )
@@ -1028,6 +1029,10 @@ class CoachBrainExecutor:
         fresh, plan = await CurrentPlanProvider.for_profile(
             profile, force=True, request=request,
         )
+
+        if plan.source == WAITING_SOURCE:
+
+            return FirstPlan.athlete_message(fresh)
 
         plan_text = WeeklyPlanMessageFormatter.week_plan_message(
             fresh.name, plan, profile=profile,

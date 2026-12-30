@@ -210,6 +210,7 @@ def signup_env(tmp_path, monkeypatch):
     invites = type("Inv", (), {
         "validate": lambda self, c: c == "OK",
         "consume": lambda self, c: True,
+        "first_plan_on_sunday": lambda self, c: False,
     })()
     monkeypatch.setattr(signup_service, "InviteCodeRepository", lambda: invites)
     monkeypatch.setattr(SignupService, "_send_code", staticmethod(lambda *a: None))

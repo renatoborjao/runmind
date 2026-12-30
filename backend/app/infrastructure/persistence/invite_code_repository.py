@@ -64,6 +64,7 @@ class InviteCodeRepository:
         label: str = "",
         max_uses: int | None = None,
         ttl_days: int | None = None,
+        first_plan_on_sunday: bool = False,
     ) -> str:
         """Cria um convite novo e devolve o código (ex.: "RIT-7K2M")."""
 
@@ -87,6 +88,7 @@ class InviteCodeRepository:
             "uses": 0,
             "expires_at": expires_at,
             "created_at": now_local().isoformat(),
+            "first_plan_on_sunday": first_plan_on_sunday,
         }
 
         self._save(data)
@@ -142,6 +144,14 @@ class InviteCodeRepository:
         rec = self._load().get(self.normalize(code))
 
         return self._usable(rec)
+
+    def first_plan_on_sunday(self, code: str) -> bool:
+        """Quem entra com este convite só recebe plano na entrega de domingo.
+        Ver [[FirstPlan]]."""
+
+        rec = self._load().get(self.normalize(code)) or {}
+
+        return bool(rec.get("first_plan_on_sunday"))
 
     def consume(self, code: str) -> bool:
         """Queima um uso do convite. Devolve True se consumiu; False se o código

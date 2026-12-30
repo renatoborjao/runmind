@@ -193,6 +193,14 @@ class AthleteDossier:
 
             blocks.insert(0, f"▸ PAUSA\n{pause}")
 
+        from app.application.planner.first_plan import FirstPlan
+
+        waiting = "" if pause else FirstPlan.coach_line(data.runner, data.today)
+
+        if waiting:
+
+            blocks.insert(0, f"▸ PRIMEIRO PLANO\n{waiting}")
+
         if not blocks:
 
             return ""

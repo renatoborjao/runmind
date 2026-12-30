@@ -9,6 +9,7 @@ from app.application.coach.planning.plan_context_builder import (
     PlanContextBuilder,
 )
 from app.application.planner.engines.phase_engine import PhaseEngine
+from app.application.planner.first_plan import FirstPlan
 from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.core.clock import today_local
 from app.core.config import get_settings
@@ -82,6 +83,11 @@ class AIPlanService:
                 profile, runner, assessment, metrics, goal,
                 history, reference_date,
             )
+
+        # atleta novo esperando a entrega de domingo: nada é gerado antes dela
+        if FirstPlan.waits(runner, week_start):
+
+            return FirstPlan.empty_plan(runner, goal.name, week_start)
 
         try:
 
