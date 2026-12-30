@@ -448,6 +448,11 @@ class RaceIntelService:
 
                 runner = profiles.load(profile)
 
+                # em pausa: a busca (paga) espera ele voltar
+                if runner.paused_since:
+
+                    continue
+
                 races = [
                     (r["name"], r["date"])
                     for r in RaceRepository().load(profile)

@@ -5,7 +5,10 @@ atleta pedir pra voltar — sem data que a encerre sozinha, mesmo que ele cite u
 os geradores e os proativos de plano só consultam `runner.paused_since`.
 
 Bug de origem (Mauricio, 25/11): a pausa virou um "pular a semana" mais uma nota de
-memória, e o domingo geraria um plano novo do mesmo jeito."""
+memória, e o domingo geraria um plano novo do mesmo jeito.
+
+CONGELADO (`paused_by_owner`): a mesma pausa, ligada pelo dono pra quem parou de usar
+(Renato 30/12). O atleta não pediu nada, então qualquer mensagem dele já a encerra."""
 
 from datetime import date
 
@@ -26,14 +29,31 @@ PAUSED_SOURCE = "pausa"
 class TrainingPause:
 
     @staticmethod
-    def start(profile: str, runner: RunnerProfile, today: date) -> None:
+    def start(
+        profile: str, runner: RunnerProfile, today: date, by_owner: bool = False,
+    ) -> None:
         """Liga a pausa. Já pausado: mantém a data do primeiro pedido."""
 
         since = runner.paused_since or today.isoformat()
 
-        RunnerProfileRepository().update_fields(profile, {"paused_since": since})
+        RunnerProfileRepository().update_fields(
+            profile, {"paused_since": since, "paused_by_owner": by_owner},
+        )
 
         runner.paused_since = since
+
+        runner.paused_by_owner = by_owner
+
+    @staticmethod
+    def wake(profile: str, runner: RunnerProfile) -> bool:
+        """O atleta escreveu: descongela quem o DONO congelou. A pausa que ELE
+        pediu segue valendo até ele pedir pra voltar."""
+
+        if not getattr(runner, "paused_by_owner", False):
+
+            return False
+
+        return TrainingPause.end(profile, runner)
 
     @staticmethod
     def end(profile: str, runner: RunnerProfile) -> bool:
@@ -47,9 +67,13 @@ class TrainingPause:
 
             return False
 
-        RunnerProfileRepository().update_fields(profile, {"paused_since": None})
+        RunnerProfileRepository().update_fields(
+            profile, {"paused_since": None, "paused_by_owner": False},
+        )
 
         runner.paused_since = None
+
+        runner.paused_by_owner = False
 
         try:
 

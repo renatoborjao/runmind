@@ -84,6 +84,10 @@ class RunnerProfile:
     # pra voltar. Ver [[TrainingPause]].
     paused_since: str | None = None
 
+    # A pausa acima foi ligada pelo DONO porque o atleta parou de usar (não foi
+    # pedido dele): qualquer mensagem dele a encerra. Ver [[TrainingPause]].
+    paused_by_owner: bool = False
+
     # Canal de mensagens do atleta e endereço nativo do Telegram.
     # "whatsapp" usa `phone`; "telegram" usa `telegram_id` (chat_id).
     channel: str = "whatsapp"

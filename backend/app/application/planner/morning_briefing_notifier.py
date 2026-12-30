@@ -112,6 +112,11 @@ class MorningBriefingNotifier:
 
         runner = LoadRunnerProfile.execute(profile)
 
+        # em pausa nada sai (ver CoachOutbox): nem gasta IA pra escrever
+        if runner.paused_since:
+
+            return
+
         # fuso do atleta primeiro: ontem/hoje/semana no horário dele
         use_athlete_timezone(runner.timezone)
 

@@ -119,7 +119,7 @@ def test_start_keeps_the_first_date():
         TrainingPause.start("fulano", runner, date(2026, 12, 10))
 
     repo.return_value.update_fields.assert_called_once_with(
-        "fulano", {"paused_since": "2026-11-25"},
+        "fulano", {"paused_since": "2026-11-25", "paused_by_owner": False},
     )
 
 
@@ -146,7 +146,7 @@ def test_end_clears_the_state_and_archives_the_pause_note():
         assert TrainingPause.end("fulano", runner) is True
 
     repo.return_value.update_fields.assert_called_once_with(
-        "fulano", {"paused_since": None},
+        "fulano", {"paused_since": None, "paused_by_owner": False},
     )
     memory.return_value.archive.assert_called_once_with("fulano", ["a"])
     assert runner.paused_since is None
@@ -360,3 +360,61 @@ def test_reading_the_week_keeps_the_stored_one_during_a_pause():
     assert plan is stored
     planner.generate.assert_not_called()
     repo.save.assert_not_called()
+
+
+def test_owner_freeze_ends_with_any_message_from_the_athlete():
+
+    runner = make_runner()
+
+    with (
+        patch(f"{PAUSE}.RunnerProfileRepository") as repo,
+        patch(f"{PAUSE}.RunnerMemoryRepository") as memory,
+    ):
+        memory.return_value.active.return_value = []
+
+        TrainingPause.start("fulana", runner, date(2026, 12, 30), by_owner=True)
+
+        assert runner.paused_since == "2026-12-30"
+        assert TrainingPause.wake("fulana", runner) is True
+
+    assert runner.paused_since is None
+    assert repo.return_value.update_fields.call_args.args == (
+        "fulana", {"paused_since": None, "paused_by_owner": False},
+    )
+
+
+def test_a_message_does_not_end_the_pause_the_athlete_asked_for():
+
+    runner = make_runner(paused_since="2026-11-25")
+
+    with patch(f"{PAUSE}.RunnerProfileRepository") as repo:
+        assert TrainingPause.wake("fulano", runner) is False
+
+    assert runner.paused_since == "2026-11-25"
+    repo.assert_not_called()
+
+
+@pytest.mark.parametrize("module, cls", [
+    ("app.application.review.weekly_review_notifier", "WeeklyReviewNotifier"),
+    ("app.application.review.monthly_recap_notifier", "MonthlyRecapNotifier"),
+    ("app.application.review.race_companion_notifier", "RaceCompanionNotifier"),
+    ("app.application.planner.morning_briefing_notifier", "MorningBriefingNotifier"),
+])
+def test_paused_athlete_costs_nothing_in_the_automatic_jobs(module, cls):
+    """Em pausa o trabalho para ANTES de montar qualquer coisa (e de chamar a IA)."""
+
+    import importlib
+
+    notifier = getattr(importlib.import_module(module), cls)
+
+    with (
+        patch(f"{module}.LoadRunnerProfile") as load,
+        patch(f"{module}.now_in") as now,
+        patch(f"{module}.CoachOutbox") as outbox,
+    ):
+        load.execute.return_value = make_runner(paused_since="2026-11-25")
+
+        asyncio.run(notifier._notify_one("fulano"))
+
+    now.assert_not_called()
+    outbox.send.assert_not_called()

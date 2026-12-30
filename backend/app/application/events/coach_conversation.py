@@ -40,6 +40,7 @@ from app.application.coach.conversation.training_preference_flow import (
 from app.application.coach.intelligence.checkin_service import (
     CheckinService,
 )
+from app.application.coach.intelligence.training_pause import TrainingPause
 from app.application.coach.memory.memory_extraction_engine import (
     MemoryExtractionEngine,
 )
@@ -124,6 +125,9 @@ class CoachConversationEvent:
 
         # todas as datas da conversa (hoje/amanhã, semana) no fuso do atleta
         use_athlete_timezone(runner.timezone)
+
+        # congelado por falta de uso: ele escreveu, então voltou
+        TrainingPause.wake(profile, runner)
 
         repo = ConversationRepository()
 

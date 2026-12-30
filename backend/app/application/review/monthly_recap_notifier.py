@@ -70,6 +70,11 @@ class MonthlyRecapNotifier:
 
         runner = LoadRunnerProfile.execute(profile)
 
+        # em pausa nada sai (ver CoachOutbox): nem gasta IA pra escrever
+        if runner.paused_since:
+
+            return
+
         use_athlete_timezone(runner.timezone)
 
         local = now_in(runner.timezone)
