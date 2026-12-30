@@ -8,10 +8,13 @@ Bug de origem (Mauricio, 25/11): a pausa virou um "pular a semana" mais uma nota
 memória, e o domingo geraria um plano novo do mesmo jeito.
 
 CONGELADO (`paused_by_owner`): a mesma pausa, ligada pelo dono pra quem parou de usar
-(Renato 30/12). O atleta não pediu nada, então qualquer mensagem dele já a encerra."""
+(Renato 30/12). É como se ele não estivesse no app: sai do `list_active()` e nem sono nem
+treino são coletados; o histórico fica guardado. O atleta não pediu nada, então qualquer
+mensagem dele já a encerra, e o [[AthleteReturn]] recupera o período."""
 
-from datetime import date
+from datetime import date, datetime
 
+from app.core.clock import today_local
 from app.domain.entities.runner_profile import RunnerProfile
 from app.domain.entities.training_plan import TrainingPlan
 from app.domain.memory_lifecycle import MemoryLifecycle
@@ -53,7 +56,35 @@ class TrainingPause:
 
             return False
 
-        return TrainingPause.end(profile, runner)
+        if not TrainingPause.end(profile, runner):
+
+            return False
+
+        resumed_on = today_local().isoformat()
+
+        RunnerProfileRepository().update_fields(
+            profile, {"resumed_on": resumed_on, "resume_backfill": True},
+        )
+
+        runner.resumed_on = resumed_on
+
+        runner.resume_backfill = True
+
+        return True
+
+    @staticmethod
+    def happened_while_frozen(profile: str, start_date: datetime) -> bool:
+        """Treino feito antes da volta: é histórico, não pede análise."""
+
+        try:
+
+            resumed_on = RunnerProfileRepository().load(profile).resumed_on
+
+        except Exception:  # noqa: BLE001 — sem perfil legível, segue o fluxo normal
+
+            return False
+
+        return bool(resumed_on) and start_date.date().isoformat() < resumed_on
 
     @staticmethod
     def end(profile: str, runner: RunnerProfile) -> bool:

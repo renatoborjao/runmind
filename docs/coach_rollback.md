@@ -188,6 +188,19 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 30/12/2026 — Congelado para tudo (sono, treinos, telas)
+
+- **O que mudou:** atleta congelado (`paused_by_owner`) sai do `list_active()`: nenhum job
+  coleta sono, treino ou envia nada; o webhook do Strava ignora; abrir as telas não chama IA
+  (corpo e compartilhar também não, para qualquer pausa). Ao escrever, ou pedir o plano
+  alimentar no app, ele volta: `coach/intelligence/athlete_return.py` recupera corridas, sono e
+  outros esportes do período em até ~10 min, sem IA, e treino anterior à volta não é analisado
+  (`resumed_on`).
+- **Backup na VM:** `~/deploy_backups/STAMP`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/`, apagar
+  `athlete_return.py` e `sudo systemctl restart runmind.service`.
+- **Motivo:** Renato 30/12 ("congelou, é como se não estivesse mais dentro do app").
+
 ## 30/12/2026 — Pausa sem custo de IA e congelar atleta sem uso
 
 - **O que mudou:** em pausa, resumo e aprendizado de domingo, recap do mês, bom dia, avisos de prova

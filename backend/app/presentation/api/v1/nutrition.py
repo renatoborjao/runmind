@@ -3,6 +3,7 @@ import base64
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.application.coach.intelligence.training_pause import TrainingPause
 from app.application.nutrition import nutrition_targets as nt
 from app.application.nutrition.body_composition_reader import (
     BodyCompositionReader,
@@ -217,6 +218,9 @@ async def save_settings(body: SettingsIn, profile: str = Depends(current_profile
 @router.post("/plan")
 async def generate_plan(profile: str = Depends(current_profile)):
     """Gera (ou refaz) o plano alimentar: metas + cardápio de 7 dias."""
+
+    # congelado por falta de uso: pediu um plano, então voltou
+    TrainingPause.wake(profile, RunnerProfileRepository().load(profile))
 
     if NutritionPlanBuilder.targets(profile) is None:
 

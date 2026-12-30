@@ -86,6 +86,7 @@ class BodyReadingService:
         reading: BodyReading,
         trajectory: BodyTrajectory,
         reference_date: date | None = None,
+        allow_ai: bool = True,
     ) -> str | None:
         """Narrativa da IA da leitura do corpo — UMA por noite de sono (Renato
         28/09: "deve ser alterada apenas quando recebemos os dados do sono,
@@ -97,7 +98,10 @@ class BodyReadingService:
 
         O cache vive no snapshot diário do histórico de trajetória e só é
         GRAVADO quando veio da IA de verdade (fallback não trava: a próxima
-        abertura tenta a IA de novo)."""
+        abertura tenta a IA de novo).
+
+        `allow_ai=False` (atleta em pausa abrindo a tela): sem narrativa pronta,
+        não gera outra — pausa não gasta IA."""
 
         if not reading.recovery.has_data:
 
@@ -114,6 +118,10 @@ class BodyReadingService:
         if cached:
 
             return cached
+
+        if not allow_ai:
+
+            return None
 
         narrative, from_ai = await BodyReadingWriter.narrate(
             reading, runner_name, trajectory, profile=profile,

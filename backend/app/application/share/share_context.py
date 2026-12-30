@@ -30,6 +30,9 @@ from app.infrastructure.integrations.garmin.garmin_activity_source import (
 )
 from app.infrastructure.integrations.garmin.garmin_client import GarminClient
 from app.infrastructure.integrations.gemini.client import generate_text
+from app.infrastructure.persistence.runner_profile_repository import (
+    RunnerProfileRepository,
+)
 from app.infrastructure.persistence.share_phases_store import SharePhasesStore
 from app.infrastructure.persistence.weekly_plan_repository import (
     WeeklyPlanRepository,
@@ -636,6 +639,17 @@ def _fallback_quote(analysis: str) -> str | None:
     return _clean_quote(first) or None
 
 
+def _is_paused(profile: str) -> bool:
+
+    try:
+
+        return bool(RunnerProfileRepository().load(profile).paused_since)
+
+    except Exception:
+
+        return False
+
+
 async def coach_quote(profile: str, date_iso: str, km: float) -> str | None:
     """Frase curta do coach pro card "Coach diz". Guardada na análise depois
     da 1ª vez. None quando o treino ainda não foi analisado."""
@@ -651,6 +665,11 @@ async def coach_quote(profile: str, date_iso: str, km: float) -> str | None:
     if entry.get("share_quote"):
 
         return entry["share_quote"]
+
+    # em pausa não gasta IA: a frase sai da própria análise
+    if _is_paused(profile):
+
+        return _fallback_quote(entry["analysis"])
 
     quote = None
 

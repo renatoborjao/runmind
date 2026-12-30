@@ -88,6 +88,14 @@ class RunnerProfile:
     # pedido dele): qualquer mensagem dele a encerra. Ver [[TrainingPause]].
     paused_by_owner: bool = False
 
+    # Volta de um congelamento (ISO do dia em que ele escreveu): treino anterior
+    # a esse dia entra no histórico, mas não ganha análise retroativa.
+    resumed_on: str | None = None
+
+    # A volta ainda precisa recuperar o que as coletas não viram no período.
+    # Ver [[AthleteReturn]].
+    resume_backfill: bool = False
+
     # Canal de mensagens do atleta e endereço nativo do Telegram.
     # "whatsapp" usa `phone`; "telegram" usa `telegram_id` (chat_id).
     channel: str = "whatsapp"

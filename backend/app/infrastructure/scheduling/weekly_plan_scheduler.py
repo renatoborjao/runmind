@@ -5,6 +5,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app.application.coach.intelligence.coach_reconcile_notifier import (
     CoachReconcileNotifier,
 )
+from app.application.coach.intelligence.athlete_return import AthleteReturn
 from app.application.garmin.garmin_activity_poller import (
     GarminActivityPoller,
 )
@@ -90,6 +91,15 @@ async def _garmin_poll_tick() -> None:
     except Exception as e:
 
         print(f"Renomear Strava pendente falhou: {e}")
+
+    # quem voltou de um congelamento: recupera corridas, sono e carga do período
+    try:
+
+        await AthleteReturn.run_pending()
+
+    except Exception as e:
+
+        print(f"Volta de atleta congelado falhou: {e}")
 
 
 async def _garmin_health_tick() -> None:

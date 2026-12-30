@@ -9,6 +9,7 @@ gatilho do poller Garmin (outra fonte, outro id) — analisaria 2x."""
 
 from pathlib import Path
 
+from app.application.coach.intelligence.training_pause import TrainingPause
 from app.application.events.training_completed import TrainingCompletedEvent
 from app.domain.value_objects.sports import is_foot_sport
 from app.infrastructure.integrations.garmin.garmin_client import GarminClient
@@ -90,6 +91,11 @@ class StravaActivityCatchup:
 
             # já processado (webhook ou passada anterior): pula
             if not guard.check_and_mark(activity.id):
+
+                continue
+
+            # feito enquanto estava congelado: só histórico
+            if TrainingPause.happened_while_frozen(profile, activity.start_date):
 
                 continue
 

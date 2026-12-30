@@ -9,6 +9,7 @@ import asyncio
 from datetime import timedelta
 from pathlib import Path
 
+from app.application.coach.intelligence.training_pause import TrainingPause
 from app.application.events.training_completed import (
     TrainingCompletedEvent,
 )
@@ -210,7 +211,23 @@ class GarminActivityPoller:
 
                 continue
 
+            # feito enquanto estava congelado: só histórico
+            if GarminActivityPoller._while_frozen(profile, item):
+
+                continue
+
             await GarminActivityPoller._analyze(profile, activity_id)
+
+    @staticmethod
+    def _while_frozen(profile: str, item: dict) -> bool:
+
+        if not (item.get("startTimeLocal") or item.get("startTimeGMT")):
+
+            return False
+
+        return TrainingPause.happened_while_frozen(
+            profile, GarminActivitySource.summary_from_item(item).start_date,
+        )
 
     @staticmethod
     def _recent_activities(profile: str) -> list[dict]:

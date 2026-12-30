@@ -169,6 +169,20 @@ class RunnerProfileRepository:
             for profile, _ in self._valid_profiles()
         ]
 
+    def is_frozen(
+        self,
+        profile: str,
+    ) -> bool:
+        """Congelado pelo dono por falta de uso. Ver [[TrainingPause]]."""
+
+        try:
+
+            return bool(getattr(self.load(profile), "paused_by_owner", False))
+
+        except Exception:
+
+            return False
+
     def list_active(
         self,
     ) -> list[str]:
@@ -177,12 +191,16 @@ class RunnerProfileRepository:
         O cadastro pelo app cria um perfil-esqueleto (`onboarding_complete=False`,
         idade 0, sem objetivo) antes do wizard; ele não pode receber plano nem
         mensagem. Perfis antigos não têm o campo e contam como concluídos.
+        CONGELADO pelo dono (`paused_by_owner`) também fica de fora: é como se
+        não estivesse no app até escrever de novo — nada é coletado, analisado
+        nem enviado (Renato 30/12). Ver [[TrainingPause]].
         `list_all` fica só pra unicidade de slug/cadastro e debug."""
 
         return [
             profile
             for profile, runner in self._valid_profiles()
             if getattr(runner, "onboarding_complete", True)
+            and not getattr(runner, "paused_by_owner", False)
         ]
 
     def _valid_profiles(

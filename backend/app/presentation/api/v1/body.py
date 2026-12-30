@@ -164,10 +164,13 @@ async def get_body(profile: str = Depends(current_profile)):
 
     try:
 
-        runner_name = RunnerProfileRepository().load(profile).name or profile
+        runner = RunnerProfileRepository().load(profile)
+
+        runner_name = runner.name or profile
 
         narrative = await BodyReadingService.narrative_for(
-            profile, runner_name, reading, trajectory
+            profile, runner_name, reading, trajectory,
+            allow_ai=not getattr(runner, "paused_since", None),
         )
 
     except Exception as e:

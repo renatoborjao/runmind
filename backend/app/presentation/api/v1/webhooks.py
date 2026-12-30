@@ -370,6 +370,16 @@ async def _process_strava_activity(
 
         profile = OwnerResolver.resolve(owner_id)
 
+        # congelado pelo dono: nada é buscado nem analisado. Solta a marca pra
+        # o catch-up decidir quando ele voltar. Ver TrainingPause.
+        if RunnerProfileRepository().is_frozen(profile):
+
+            ProcessedActivityGuard().unmark(activity_id)
+
+            print(f"Atividade {activity_id} ignorada: '{profile}' congelado")
+
+            return
+
         # atleta com Garmin conectado é analisado pelos DADOS do Garmin
         # (voltas rotuladas, tiros exatos). Como o Garmin é upstream do
         # Strava (relógio→Garmin→Strava), quando este webhook chega a

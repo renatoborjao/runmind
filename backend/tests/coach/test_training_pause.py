@@ -378,7 +378,7 @@ def test_owner_freeze_ends_with_any_message_from_the_athlete():
         assert TrainingPause.wake("fulana", runner) is True
 
     assert runner.paused_since is None
-    assert repo.return_value.update_fields.call_args.args == (
+    assert repo.return_value.update_fields.call_args_list[1].args == (
         "fulana", {"paused_since": None, "paused_by_owner": False},
     )
 

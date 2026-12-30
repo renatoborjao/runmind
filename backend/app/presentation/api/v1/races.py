@@ -5,6 +5,9 @@ from pydantic import BaseModel
 
 from app.application.races.race_intel_service import RaceIntelService
 from app.application.races.race_service import PRIORITIES, RaceService
+from app.infrastructure.persistence.runner_profile_repository import (
+    RunnerProfileRepository,
+)
 from app.presentation.api.deps import current_profile
 
 router = APIRouter(prefix="/races", tags=["Races"])
@@ -102,7 +105,10 @@ async def add_race(
 
     # pesquisa a prova na web em segundo plano (dossiê de percurso/clima pro
     # coach) — não atrasa a resposta; genérica ("10 km") é ignorada
-    background_tasks.add_task(RaceIntelService.ensure, name, d.isoformat())
+    # (congelado não gasta IA: a rotina da madrugada pesquisa quando ele voltar)
+    if not RunnerProfileRepository().is_frozen(profile):
+
+        background_tasks.add_task(RaceIntelService.ensure, name, d.isoformat())
 
     return {"ok": True, "race": record}
 
