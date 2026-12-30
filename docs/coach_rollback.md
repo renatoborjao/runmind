@@ -188,6 +188,26 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 30/12/2026 — Treino avulso antes do primeiro plano
+
+- **O que mudou:** quem espera o plano de domingo pode pedir um treino pra um dia. O avulso fica no
+  plano em espera, refazer a semana não o apaga, e no domingo essa semana não conta como plano anterior.
+- **Backup na VM:** `~/deploy_backups/20261230-192900`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e
+  `sudo systemctl restart runmind.service`. Pra desfazer também o convite de domingo (seção abaixo),
+  voltar ESTE primeiro.
+- **Motivo:** Renato 30/12 ("se ele pedir um treino especifico ate domingo, geramos").
+
+## 30/12/2026 — Convite com primeiro plano no domingo
+
+- **O que mudou:** quem entra com convite marcado (`ops/convite.sh novo "Nome" 1 30 domingo`) não
+  recebe plano no cadastro: `runner.first_plan_week` segura a geração até a entrega de domingo 20h
+  (`planner/first_plan.py`). Sem a marca, tudo como antes.
+- **Backup na VM:** `~/deploy_backups/20261230-192329`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/`, apagar
+  `app/application/planner/first_plan.py` e `sudo systemctl restart runmind.service`.
+- **Motivo:** Renato 30/12 ("o plano só deve ser gerado no domingo para ele").
+
 ## 30/12/2026 — Congelado para tudo (sono, treinos, telas)
 
 - **O que mudou:** atleta congelado (`paused_by_owner`) sai do `list_active()`: nenhum job
