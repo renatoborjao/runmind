@@ -188,6 +188,16 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
 - **Obrigatório** ao aplicar o stamp 20260927-021547: copiar também `$RP/20260927-021547-plan_guard/plan_guard.py` pra `app/application/coach/planning/` (o stamp só tem os arquivos editados; sem ele o `ai_plan_service` antigo não acha o guardião e o plano cai no fallback determinístico).
 - Depois de uma emergência, **trazer o git pro mesmo estado** (caminho A) — a VM não pode ficar com código fora de branch.
 
+## 30/12/2026 — Pausa sem custo de IA e congelar atleta sem uso
+
+- **O que mudou:** em pausa, resumo e aprendizado de domingo, recap do mês, bom dia, avisos de prova
+  e pesquisa da prova param antes de chamar a IA. Novo `paused_by_owner` no perfil: a pausa ligada
+  pelo dono termina com qualquer mensagem do atleta; a que o atleta pediu segue até ele pedir pra voltar.
+- **Backup na VM:** `~/deploy_backups/20261230-171101`.
+- **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/` e
+  `sudo systemctl restart runmind.service`.
+- **Motivo:** Renato 30/12 ("se está em pausa não deveria gastar nada").
+
 ## 21/12/2026 — Pausa: sem análise
 
 - **O que mudou:** atleta em pausa que treina: o treino é registrado, sem análise por IA, sem análise
