@@ -9,7 +9,7 @@ from app.application.coach.planning.plan_context_builder import (
     PlanContextBuilder,
 )
 from app.application.planner.engines.phase_engine import PhaseEngine
-from app.application.planner.first_plan import FirstPlan
+from app.application.planner.first_plan import WAITING_SOURCE, FirstPlan
 from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.core.clock import today_local
 from app.core.config import get_settings
@@ -85,7 +85,12 @@ class AIPlanService:
             )
 
         # atleta novo esperando a entrega de domingo: nada é gerado antes dela
+        # (o avulso que ele pediu mora no plano guardado: refazer não o apaga)
         if FirstPlan.waits(runner, week_start):
+
+            if existing is not None and existing.week_start >= week_start:
+
+                return existing
 
             return FirstPlan.empty_plan(runner, goal.name, week_start)
 
@@ -700,7 +705,8 @@ class AIPlanService:
         past = [
             plan
             for plan in repository.history(profile)
-            if plan.week_start < week_start
+            # semana de espera só tem avulso: não é plano pra comparar
+            if plan.week_start < week_start and plan.source != WAITING_SOURCE
         ]
 
         if not past:
@@ -720,6 +726,7 @@ class AIPlanService:
                 plan
                 for plan in repository.history(profile)
                 if plan.week_start < week_start
+                and plan.source != WAITING_SOURCE
             ),
             key=lambda plan: plan.week_start,
         )

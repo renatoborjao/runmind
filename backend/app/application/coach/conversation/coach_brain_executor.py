@@ -892,7 +892,11 @@ class CoachBrainExecutor:
 
         # regenera a semana com o NOSSO motor (o flag já está False no disco;
         # for_profile recarrega o perfil e gera de verdade)
-        _, plan = await CurrentPlanProvider.for_profile(profile, force=True)
+        fresh, plan = await CurrentPlanProvider.for_profile(profile, force=True)
+
+        if plan.source == WAITING_SOURCE:
+
+            return FirstPlan.athlete_message(fresh)
 
         plan_text = WeeklyPlanMessageFormatter.week_plan_message(
             runner.name, plan, profile=profile,

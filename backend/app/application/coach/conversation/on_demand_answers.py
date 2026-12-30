@@ -43,7 +43,7 @@ from app.application.orchestrators.last_training_report import (
 from app.application.planner.current_plan_provider import (
     CurrentPlanProvider,
 )
-from app.application.planner.first_plan import WAITING_SOURCE, FirstPlan
+from app.application.planner.first_plan import FirstPlan
 from app.application.planner.weekly_plan_matcher import (
     WeeklyPlanMatcher,
 )
@@ -115,7 +115,7 @@ class OnDemandAnswers:
 
                 return TrainingPause.athlete_message(runner.name)
 
-            if plan.source == WAITING_SOURCE:
+            if FirstPlan.nothing_ahead(plan, today_local()):
 
                 return FirstPlan.athlete_message(runner)
 
@@ -142,7 +142,7 @@ class OnDemandAnswers:
 
                 return TrainingPause.athlete_message(runner.name)
 
-            if plan.source == WAITING_SOURCE:
+            if FirstPlan.nothing_ahead(plan, today_local()):
 
                 return FirstPlan.athlete_message(runner)
 

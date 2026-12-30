@@ -24,9 +24,11 @@ from app.application.coach.conversation.coach_brain import BrainAction
 from app.application.coach.memory.runner_memory_service import RunnerMemoryService
 from app.application.garmin.watch_offer import watch_update_offer
 from app.application.planner.current_plan_provider import CurrentPlanProvider
+from app.application.planner.first_plan import FirstPlan
 from app.application.planner.weekly_plan_message_formatter import (
     WeeklyPlanMessageFormatter,
 )
+from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.application.races.race_service import RaceService
 from app.core.clock import today_local
 from app.domain.entities.runner_profile import RunnerProfile
@@ -129,6 +131,9 @@ class GoalActionExecutor:
         if (
             regenerate
             and not runner.paused_since
+            and not FirstPlan.waits(
+                runner, WeeklyPlanService.active_week_start(today_local()),
+            )
             and any(o.regen_due for o in outcomes)
         ):
 

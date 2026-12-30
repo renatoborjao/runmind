@@ -2,7 +2,8 @@
 
 Vem marcado no convite: dá tempo de ligar o relógio antes, e o plano já nasce com o
 histórico real. `runner.first_plan_week` é a segunda-feira da primeira semana com plano;
-semana anterior a ela não gera nada (nem com force). Vazio = plano sai no cadastro."""
+semana anterior a ela não gera a semana (nem com force). Vazio = plano sai no cadastro.
+Treino AVULSO que ele pedir antes disso sai normal: entra nesse plano em espera."""
 
 from datetime import date, datetime, timedelta
 
@@ -47,11 +48,20 @@ class FirstPlan:
         return f"domingo ({sunday:%d/%m})"
 
     @staticmethod
+    def nothing_ahead(plan: TrainingPlan, today: date) -> bool:
+        """Em espera e sem avulso pela frente: não há treino pra mostrar."""
+
+        return plan.source == WAITING_SOURCE and not any(
+            plan.session_date(s) >= today for s in plan.sessions
+        )
+
+    @staticmethod
     def athlete_message(runner: RunnerProfile) -> str:
 
         return (
             f"🗓️ {runner.name}, teu primeiro plano chega {FirstPlan._delivery(runner)} "
-            "à noite, pra semana que começa na segunda. Até lá, segue tua rotina."
+            "à noite, pra semana que começa na segunda. Se quiser um "
+            "treino antes disso, é só me dizer o dia que eu monto."
         )
 
     @staticmethod
@@ -65,7 +75,8 @@ class FirstPlan:
         return (
             f"ATLETA NOVO, AINDA SEM PLANO: o primeiro sai {FirstPlan._delivery(runner)} "
             "às 20h, automático. O quadro vazio desta semana não é descanso prescrito; o "
-            "que ele correr é treino livre. Não prometa plano antes disso."
+            "que ele correr é treino livre. Não prometa a semana antes disso, mas se ele "
+            "pedir um treino pra um dia, monte normalmente (treino avulso)."
         )
 
     @staticmethod

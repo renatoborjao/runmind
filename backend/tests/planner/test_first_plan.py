@@ -1,6 +1,7 @@
 """Convite com "primeiro plano no domingo": nada é gerado antes da entrega."""
 
 import asyncio
+from contextlib import ExitStack
 from datetime import date, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -16,7 +17,12 @@ from app.application.planner.weekly_plan_service import WeeklyPlanService
 from app.infrastructure.persistence.runner_profile_repository import (
     RunnerProfileRepository,
 )
+from app.domain.entities.planned_session import PlannedSession
+from app.infrastructure.persistence.weekly_plan_repository import (
+    WeeklyPlanRepository,
+)
 from tests.coach.factories import make_runner
+from tests.coach.test_one_off_workout_flow import _enter_common, _oneoff_result
 
 AI = "app.application.coach.planning.ai_plan_service"
 WEEKLY = "app.application.planner.weekly_plan_service"
@@ -36,7 +42,7 @@ def test_first_week_is_the_one_the_next_sunday_delivers(now, expected):
     assert FirstPlan.first_week(now) == expected
 
 
-def _ensure(reference, force=False, first=FIRST):
+def _ensure(reference, force=False, first=FIRST, existing=None):
 
     generate = AsyncMock(side_effect=RuntimeError("chamou a IA"))
     fallback = MagicMock(return_value="gerado")
@@ -48,7 +54,7 @@ def _ensure(reference, force=False, first=FIRST):
         patch.object(AIPlanService, "_build_context", return_value=""),
         patch("app.application.coach.planning.plan_check.facts_for"),
     ):
-        repo.return_value.load.return_value = None
+        repo.return_value.load.return_value = existing
 
         plan = asyncio.run(AIPlanService.ensure_plan(
             profile="fulano", runner=make_runner(first_plan_week=first),
@@ -176,3 +182,85 @@ def test_invite_mark_goes_from_signup_to_the_end_of_onboarding(
     else:
         initial.assert_awaited_once()
         inbox.deliver.assert_not_called()
+
+
+# ---- treino avulso pedido durante a espera ----
+
+WAIT_WEEK = date(2026, 12, 28)
+
+
+def _waiting_with_one_off():
+
+    plan = FirstPlan.empty_plan(make_runner(first_plan_week=FIRST), "10 km", WAIT_WEEK)
+    plan.sessions = [PlannedSession(**{**_oneoff_result().session, "steps": []})]
+
+    return plan
+
+
+def test_one_off_is_built_and_saved_while_waiting():
+
+    from app.application.coach.conversation import one_off_workout_flow as flow
+
+    runner = make_runner(first_plan_week=FIRST)
+    plan = FirstPlan.empty_plan(runner, "10 km", WAIT_WEEK)
+
+    with ExitStack() as stack:
+
+        repo, _ = _enter_common(
+            stack, plan, engine_result=_oneoff_result(), garmin_connected=False,
+        )
+        stack.enter_context(
+            patch.object(flow, "today_local", return_value=date(2026, 12, 31)),
+        )
+
+        reply = asyncio.run(flow.OneOffWorkoutFlow.build_for(
+            "fulano", runner, "me monta um treino", day_hint="Sunday", commit_now=True,
+        ))
+
+    saved = repo.save.call_args.args[1]
+    assert [s.day for s in saved.sessions] == ["Sunday"]
+    assert saved.source == WAITING_SOURCE
+    assert "adicionei teu treino" in reply
+
+
+def test_forcing_the_week_keeps_the_one_off():
+
+    existing = _waiting_with_one_off()
+
+    plan, generate, _ = _ensure(date(2026, 12, 31), True, existing=existing)
+
+    assert plan is existing
+    generate.assert_not_called()
+
+
+def test_sunday_generates_the_first_week_over_the_waiting_one():
+
+    plan, generate, _ = _ensure(date(2027, 1, 4), existing=_waiting_with_one_off())
+
+    assert plan == "gerado"
+    generate.assert_called_once()
+
+
+def test_nothing_ahead_only_without_a_coming_one_off():
+
+    runner = make_runner(first_plan_week=FIRST)
+    empty = FirstPlan.empty_plan(runner, "10 km", WAIT_WEEK)
+    plan = _waiting_with_one_off()  # domingo 03/01
+
+    assert FirstPlan.nothing_ahead(empty, date(2026, 12, 31))
+    assert not FirstPlan.nothing_ahead(plan, date(2027, 1, 3))
+    assert FirstPlan.nothing_ahead(plan, date(2027, 1, 4))
+
+
+def test_waiting_week_is_not_a_past_plan(tmp_path):
+
+    repo = WeeklyPlanRepository()
+    repo.storage = tmp_path
+    repo.save("fulano", _waiting_with_one_off())
+
+    monday = date(2027, 1, 4)
+
+    assert repo.load("fulano").source == WAITING_SOURCE
+    assert AIPlanService._previous_week_plan(repo, "fulano", monday) is None
+    assert AIPlanService._recent_plans(repo, "fulano", monday) == []
+    assert WeeklyPlanService._training_week(repo, "fulano", monday) == 1

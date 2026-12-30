@@ -8,6 +8,7 @@ from app.application.garmin.watch_offer import watch_update_offer
 from app.application.planner.current_plan_provider import (
     CurrentPlanProvider,
 )
+from app.application.planner.first_plan import WAITING_SOURCE
 from app.application.planner.weekly_plan_message_formatter import (
     WeeklyPlanMessageFormatter,
 )
@@ -74,6 +75,11 @@ class PlanPreferenceApplier:
             profile,
             force=True,
         )
+
+        # o primeiro plano ainda não saiu: ele já nasce com a preferência
+        if plan.source == WAITING_SOURCE:
+
+            return f"Fechou! Anotei que você faz o longão {day_label}. 💪"
 
         has_long = any(
             session.workout_type == "LONG_RUN"
