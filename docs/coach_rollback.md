@@ -196,7 +196,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/v1/health   #
   alimentar no app, ele volta: `coach/intelligence/athlete_return.py` recupera corridas, sono e
   outros esportes do período em até ~10 min, sem IA, e treino anterior à volta não é analisado
   (`resumed_on`).
-- **Backup na VM:** `~/deploy_backups/STAMP`.
+- **Backup na VM:** `~/deploy_backups/20261230-172039`.
 - **Voltar:** copiar os arquivos do stamp de volta pra `~/runmind/backend/`, apagar
   `athlete_return.py` e `sudo systemctl restart runmind.service`.
 - **Motivo:** Renato 30/12 ("congelou, é como se não estivesse mais dentro do app").
