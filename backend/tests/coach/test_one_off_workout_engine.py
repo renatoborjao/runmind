@@ -63,3 +63,52 @@ def test_parse_none_on_session_without_workout_type():
 def test_parse_none_on_garbage():
 
     assert OneOffWorkoutEngine._parse("isso não é json", "Sunday") is None
+
+
+def test_prova_no_dia_entra_no_prompt_com_a_conta_de_pace():
+    """30/12: "vou fazer a São Silvestre amanhã" virou treino de 105 min por
+    batimento — o motor não sabia da prova nem da distância."""
+
+    block = OneOffWorkoutEngine._race_block([
+        {"name": "São Silvestre", "distance_km": 15.0,
+         "target_time": "01:45:00"},
+    ])
+
+    assert "São Silvestre" in block and "15 km" in block
+    assert "7:00/km de média" in block
+    assert "6:00/km = 1:30:00" in block
+
+
+def test_prova_sem_distancia_nem_tempo_nao_quebra():
+
+    assert OneOffWorkoutEngine._race_block([]) == ""
+    assert OneOffWorkoutEngine._race_block(None) == ""
+
+    block = OneOffWorkoutEngine._race_block(
+        [{"name": "Prova", "distance_km": None, "target_time": "x"}]
+    )
+
+    assert "Prova" in block
+
+
+def test_prompt_completo_monta_com_a_prova():
+
+    import asyncio
+    from unittest.mock import AsyncMock, patch
+
+    from tests.coach.factories import make_runner
+
+    module = "app.application.coach.planning.one_off_workout_engine"
+
+    with patch(f"{module}.generate_json", new=AsyncMock()) as gen:
+
+        asyncio.run(OneOffWorkoutEngine.build(
+            runner=make_runner(), objective="x", target_day="Thursday",
+            target_label="quinta (31/12)", portrait="", week_context="",
+            races=[{"name": "SS", "distance_km": 15.0, "target_time": None}],
+        ))
+
+    prompt = gen.call_args.kwargs["contents"]
+
+    assert "PROVA DELE NESSE DIA" in prompt
+    assert "CORRER UMA PROVA NÃO É TREINO" in prompt

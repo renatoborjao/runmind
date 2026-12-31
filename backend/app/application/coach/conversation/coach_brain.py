@@ -201,6 +201,12 @@ treino pra domingo", "quero um treino pra hoje", "me dá um treino pra amanhã" 
 num dia sem treino): type="one_off" + target_day. É montar do zero, não mover \
 nem ajustar uma sessão existente. No "say", reconheça (o sistema monta a sessão \
 ancorada no histórico e oferece o relógio).
+- Ele vai CORRER UMA PROVA e pede o plano pra corrê-la ("amanhã é a prova, monta \
+um plano pra eu fechar em 1h40 e põe no relógio"): também é type="one_off" no dia \
+da prova, e "content_change" = a prova, a distância e o tempo final que ele quer \
+(ex.: "correr a prova de 15 km fechando entre 1h30 e 1h45, tranquilo") — NUNCA \
+um treino por tempo ou simulado. No "say" não cite pace nem batimento: quem \
+detalha os trechos é a sessão montada, e os números têm que ser um só.
 - ATLETA DE TREINADOR EXTERNO (o contexto diz "plano montado pelo treinador do \
 corredor"): NÓS não editamos o plano dele — é do treinador. Então pedido pra \
 MONTAR, reformular ou trocar o treino de um dia ("monta um novo pra sábado", \

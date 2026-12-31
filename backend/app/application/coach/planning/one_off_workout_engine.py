@@ -12,6 +12,8 @@ from app.application.coach.planning.workout_menu import (
     TIME_OR_DISTANCE_RULE,
     ONE_OFF_MENU,
 )
+from app.application.planner.pace_formatter import PaceFormatter
+from app.application.planner.race_time_formatter import RaceTimeFormatter
 from app.core.config import get_settings
 from app.domain.entities.runner_profile import RunnerProfile
 from app.infrastructure.integrations.gemini.client import (
@@ -27,7 +29,7 @@ PROMPT_TEMPLATE = """Você é o treinador de corrida do Ritmind. O atleta \
 plano dele não cobre. Meta: {objective}.
 
 DIA ALVO: {target_label}.
-{request_block}{previous_block}
+{request_block}{race_block}{previous_block}
 O QUE JÁ EXISTE NA SEMANA DELE (não repita à toa, COMPLEMENTE):
 {week_context}
 
@@ -41,6 +43,18 @@ ESTRUTURA (ex.: "1km", "variações a cada 150m", "6x400", "fartlek 1min forte/\
 "steps" (blocos e recuperações, na ordem certa). Ancore no retrato só a \
 INTENSIDADE (paces/FC) e a segurança. Só decida o treino VOCÊ quando o pedido \
 for ABERTO ("monta um treino", "que treino faço?").
+- CORRER UMA PROVA NÃO É TREINO: se o pedido é pra CORRER uma prova nesse dia \
+("vou fazer a prova amanhã, monta um plano pra eu correr e põe no relógio"), a \
+sessão É a prova: workout_type "Prova", a distância OFICIAL dela e os "steps" \
+são só os trechos da prova, que SOMAM essa distância — sem aquecimento nem \
+desaquecimento dentro (o relógio começa na largada; o aquecimento vai em uma \
+linha da message). Cada trecho leva faixa de PACE que, somada, fecha no tempo \
+que ELE pediu: faça a conta (distância × pace) antes de responder e diga o \
+tempo final previsto. Poucos trechos (2 a 4), pensados pro percurso, o calor e \
+o jeito que ele quer correr (tranquilo = começa segurando, sem sprint no fim). \
+Alvo de batimento só se ele pedir. Os paces da "message" são os MESMOS dos \
+"steps": o que ele lê é o que o relógio mostra. Se o tempo pedido não cabe no \
+que ele sustenta hoje, diga com franqueza e monte o mais próximo que cabe.
 - SE O PEDIDO NÃO CABE COM SEGURANÇA (volume/intensidade acima do que ele \
 sustenta hoje, recuperação ruim, carga da semana alta): NÃO troque em silêncio \
 por outro treino. Monte o mais PRÓXIMO do pedido que for seguro e, na \
@@ -117,6 +131,7 @@ class OneOffWorkoutEngine:
         athlete_context: str = "",
         request: str = "",
         previous: str = "",
+        races: list[dict] | None = None,
     ) -> OneOffWorkout | None:
 
         settings = get_settings()
@@ -126,6 +141,7 @@ class OneOffWorkoutEngine:
             objective=objective or runner.goal or "saúde e evolução",
             target_label=target_label,
             request_block=OneOffWorkoutEngine._request_block(request),
+            race_block=OneOffWorkoutEngine._race_block(races),
             previous_block=OneOffWorkoutEngine._previous_block(previous),
             week_context=week_context or "(nada registrado nesta semana)",
             portrait=portrait or "(sem retrato disponível)",
@@ -163,6 +179,64 @@ class OneOffWorkoutEngine:
             '\nPEDIDO DO ATLETA (texto exato — HONRE o que for explícito): '
             f'"{text}"\n'
         )
+
+    @staticmethod
+    def _race_block(races: list[dict] | None) -> str:
+        """A prova cadastrada NESSE dia, com a conta tempo × pace pronta. Sem isso
+        o motor tratava "monta um plano pra eu correr a prova amanhã" como treino
+        comum (30/12: São Silvestre virou 105 min por batimento)."""
+
+        if not races:
+
+            return ""
+
+        lines = [
+            "\nPROVA DELE NESSE DIA (cadastrada; se o pedido é pra corrê-la, "
+            "a sessão é a prova):"
+        ]
+
+        for race in races:
+
+            km = race.get("distance_km")
+
+            target = race.get("target_time")
+
+            line = f"- {race.get('name') or 'Prova'}"
+
+            if km:
+
+                line += f" | distância {km:g} km"
+
+            if target:
+
+                line += f" | tempo-alvo {target}"
+
+                seconds = RaceTimeFormatter.parse_hms(target)
+
+                if km and seconds:
+
+                    pace = PaceFormatter.format(seconds / 60 / km)
+
+                    line += f" (= {pace}/km de média)"
+
+            lines.append(line)
+
+            if km:
+
+                table = "; ".join(
+                    f"{PaceFormatter.format(sec / 60)}/km = "
+                    f"{RaceTimeFormatter.format(sec * km)}"
+                    for sec in range(240, 481, 20)
+                )
+
+                lines.append(f"  Pace médio e tempo final nos {km:g} km: {table}")
+
+        lines.append(
+            "Se ele disse na mensagem o tempo que quer (ou uma faixa), vale o "
+            "que ele disse agora.\n"
+        )
+
+        return "\n".join(lines)
 
     @staticmethod
     def _previous_block(previous: str) -> str:

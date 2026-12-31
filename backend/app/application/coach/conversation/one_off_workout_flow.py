@@ -20,6 +20,7 @@ from app.application.planner.current_plan_provider import CurrentPlanProvider
 from app.application.planner.weekly_plan_message_formatter import (
     WeeklyPlanMessageFormatter,
 )
+from app.application.races.race_service import RaceService
 from app.application.use_cases.load_training_history import (
     LoadTrainingHistory,
 )
@@ -213,6 +214,7 @@ class OneOffWorkoutFlow:
             previous=OneOffWorkoutFlow._previous_text(
                 plan, pending, target_date, existing,
             ),
+            races=OneOffWorkoutFlow._races_on(profile, target_date),
         )
 
         # IA não produziu treino utilizável: deixa a conversa seguir (o chat
@@ -434,6 +436,14 @@ class OneOffWorkoutFlow:
 
         new_session = PlannedSession(**session_dict)
 
+        # remontou um avulso que JÁ está no relógio: leva o registro junto, pra o
+        # próximo envio apagar o antigo (senão ficam dois treinos no mesmo dia)
+        replaced = plan.find_session_by_day(target_day)
+
+        if replaced is not None and replaced.origin == "oneoff":
+
+            new_session.garmin = replaced.garmin
+
         plan.sessions = [
             s for s in plan.sessions if s.day != target_day
         ] + [new_session]
@@ -445,6 +455,26 @@ class OneOffWorkoutFlow:
         WeeklyPlanRepository().save(profile, plan)
 
         return plan, new_session
+
+    @staticmethod
+    def _races_on(profile: str, target_date: date) -> list[dict]:
+        """Provas do atleta NO dia pedido (nome, distância, tempo-alvo): o motor
+        precisa saber que aquele dia é de prova. Falha aqui nunca derruba o
+        treino."""
+
+        try:
+
+            return [
+                r
+                for r in RaceService.list(profile)
+                if r.get("date") == target_date.isoformat()
+            ]
+
+        except Exception as e:
+
+            print(f"Provas do dia no avulso de '{profile}' falharam: {e}")
+
+            return []
 
     @staticmethod
     def _date_for_day(day: str | None, today: date) -> date | None:

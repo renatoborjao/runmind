@@ -599,3 +599,72 @@ def test_watch_reply_none_when_no_pending_offer():
         )
 
     assert reply is None
+
+
+def test_motor_recebe_so_a_prova_do_dia_pedido():
+
+    races = [
+        {"name": "Alvo", "date": "2026-08-02", "distance_km": 15.0},
+        {"name": "Outra", "date": "2026-09-02", "distance_km": 21.1},
+    ]
+
+    with patch(f"{MODULE}.RaceService.list", return_value=races):
+
+        found = OneOffWorkoutFlow._races_on("x", date(2026, 8, 2))
+
+    assert [r["name"] for r in found] == ["Alvo"]
+
+
+def test_falha_ao_ler_provas_nao_derruba_o_treino():
+
+    with patch(f"{MODULE}.RaceService.list", side_effect=OSError("x")):
+
+        assert OneOffWorkoutFlow._races_on("x", date(2026, 8, 2)) == []
+
+
+def test_remontar_avulso_leva_o_registro_do_relogio():
+
+    old = _session("Sunday")
+    old.origin = "oneoff"
+    old.garmin = {"workout_id": 1}
+    plan = _plan([old])
+
+    with (
+        patch(f"{MODULE}.CurrentPlanProvider.for_profile",
+              new=AsyncMock(return_value=(None, plan))),
+        patch(f"{MODULE}.WeeklyPlanRepository"),
+    ):
+
+        _, new = _run(OneOffWorkoutFlow._commit_session(
+            "x", "Sunday", _oneoff_result().session,
+        ))
+
+    assert new.garmin == {"workout_id": 1}
+
+
+def test_reenvio_apaga_o_treino_antigo_so_depois_de_subir_o_novo():
+
+    from app.application.garmin.push_one_off import push_one_off
+
+    mod = "app.application.garmin.push_one_off"
+    session = _session("Sunday")
+    session.origin = "oneoff"
+
+    for ok, removed in ((True, 1), (False, 0)):
+
+        session.garmin = {"workout_id": 1}
+
+        with (
+            patch(f"{mod}.CurrentPlanProvider.for_profile",
+                  new=AsyncMock(return_value=(None, _plan([session])))),
+            patch(f"{mod}.GarminClient"),
+            patch(f"{mod}.WeeklyPlanRepository"),
+            patch(f"{mod}.push_session",
+                  return_value={"ok": ok, "workout_id": 2}),
+            patch(f"{mod}.remove_session") as remove,
+        ):
+
+            _run(push_one_off("x", date(2026, 8, 2)))
+
+        assert remove.call_count == removed
+        assert session.garmin["workout_id"] == (2 if ok else 1)

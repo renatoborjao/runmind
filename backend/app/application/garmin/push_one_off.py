@@ -6,7 +6,7 @@ treinador externo (o avulso é NOSSO, não do treinador)."""
 import asyncio
 from datetime import date
 
-from app.application.garmin.garmin_push import push_session
+from app.application.garmin.garmin_push import push_session, remove_session
 from app.application.planner.current_plan_provider import CurrentPlanProvider
 from app.core.weekdays import WEEKDAYS
 from app.infrastructure.integrations.garmin.garmin_client import GarminClient
@@ -46,6 +46,17 @@ async def push_one_off(profile: str, on_date: date) -> dict:
     outcome = await asyncio.to_thread(push_session, profile, session, on_date, garmin)
 
     if outcome.get("ok"):
+
+        # sobe o novo ANTES de apagar o que ele substitui: se o envio falhar, o
+        # atleta não fica sem treino no relógio
+        previous = session.garmin or {}
+
+        if (
+            previous.get("workout_id")
+            and previous["workout_id"] != outcome.get("workout_id")
+        ):
+
+            await asyncio.to_thread(remove_session, profile, previous, garmin)
 
         # guarda o registro do push na sessão (idempotência de re-push)
         session.garmin = {
